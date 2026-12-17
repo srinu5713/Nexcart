@@ -1,0 +1,27 @@
+services:
+  catalog-postgres:
+    image: postgres:17
+
+    container_name: nexcart-catalog-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${CATALOG_DB_NAME:?Database name required}
+      POSTGRES_USER: ${CATALOG_DB_USERNAME:?Database username required}
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD:?Database password required}
+
+    ports:
+      - "127.0.0.1:${CATALOG_DB_PORT}:5432"
+
+    volumes:
+      - catalog_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  catalog_postgres_data:

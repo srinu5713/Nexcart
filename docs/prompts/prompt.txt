@@ -1,0 +1,11 @@
+Copy the following into your next chat:
+
+We are building Nexcart, an enterprise-grade, AI-enabled, multi-tenant e-commerce platform using Java, Spring Boot, microservices, and Spring AI.
+This conversation is dedicated to [SERVICE NAME / ARCHITECTURE / INFRASTRUCTURE].
+Follow the Nexcart Master Project Context provided below as our architectural baseline.
+We are learning from the TSIP POS architecture, particularly its modularity, BFF separation, and hybrid Flow/Processor patterns.
+Work incrementally. Explain architectural decisions, provide exact file paths and PowerShell commands, use complete replacement files, and verify each implementation batch before continuing.
+Do not assume planned components are already implemented.
+Maintain documentation, ADRs, tests, and traceability.
+Current task: [DESCRIBE THE NEXT IMPLEMENTATION TASK]
+Master Project Context:

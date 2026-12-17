@@ -1,0 +1,206 @@
+openapi: 3.0.3
+
+info:
+  title: Nexcart Catalog Attribute Management API
+  version: 1.0.0
+  description: >
+    Contract-first API for managing tenant-specific
+    catalog attribute sets and definitions.
+
+servers:
+  - url: http://localhost:18081
+    description: Local development
+
+tags:
+  - name: Attribute Sets
+
+paths:
+
+  /api/v1/catalog/attribute-sets:
+
+    post:
+      tags:
+        - Attribute Sets
+      operationId: createAttributeSet
+      summary: Create an attribute set
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAttributeSetRequest'
+
+      responses:
+        '201':
+          description: Attribute set created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeSetResponse'
+
+        '400':
+          description: Invalid attribute definition
+
+        '409':
+          description: Attribute set or definition conflict
+
+  /api/v1/catalog/attribute-sets/{attributeSetId}:
+
+    get:
+      tags:
+        - Attribute Sets
+      operationId: getAttributeSet
+      summary: Retrieve an attribute set
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+        - name: attributeSetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+
+      responses:
+        '200':
+          description: Attribute set retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeSetResponse'
+
+        '404':
+          description: Attribute set not found
+
+components:
+
+  parameters:
+
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: Temporary local-development tenant identifier
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+
+    AttributeDefinitionRequest:
+      type: object
+      required:
+        - code
+        - name
+        - dataType
+        - scope
+
+      properties:
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+
+        name:
+          type: string
+
+        dataType:
+          type: string
+          enum:
+            - STRING
+            - INTEGER
+            - DECIMAL
+            - BOOLEAN
+            - DATE
+            - ENUM
+
+        scope:
+          type: string
+          enum:
+            - PRODUCT
+            - VARIANT
+
+        required:
+          type: boolean
+
+        searchable:
+          type: boolean
+
+        filterable:
+          type: boolean
+
+        variantDefining:
+          type: boolean
+
+        unit:
+          type: string
+          nullable: true
+
+        allowedValues:
+          type: array
+          items:
+            type: string
+
+    CreateAttributeSetRequest:
+      type: object
+      required:
+        - code
+        - name
+        - definitions
+
+      properties:
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+
+        name:
+          type: string
+
+        definitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttributeDefinitionRequest'
+
+    AttributeDefinitionResponse:
+      allOf:
+        - $ref: '#/components/schemas/AttributeDefinitionRequest'
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              format: uuid
+
+    AttributeSetResponse:
+      type: object
+      required:
+        - id
+        - tenantId
+        - code
+        - name
+        - definitions
+
+      properties:
+        id:
+          type: string
+          format: uuid
+
+        tenantId:
+          type: string
+          format: uuid
+
+        code:
+          type: string
+
+        name:
+          type: string
+
+        definitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttributeDefinitionResponse'

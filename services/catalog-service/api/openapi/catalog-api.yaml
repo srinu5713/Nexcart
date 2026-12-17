@@ -1,0 +1,406 @@
+openapi: 3.0.3
+
+info:
+  title: Nexcart Catalog Service API
+  description: >
+    Contract-first REST API for the Nexcart
+    multi-tenant commerce platform.
+
+    Catalog Service manages products,
+    variants, attributes, categories,
+    and catalog metadata.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:18081
+    description: Local development
+
+tags:
+  - name: Products
+    description: Product management operations
+
+paths:
+
+  /api/v1/catalog/products:
+
+    get:
+      tags:
+        - Products
+
+      operationId: listProducts
+
+      summary: Retrieve catalog products
+
+      description: >
+        Returns products belonging to the
+        specified tenant.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+      responses:
+
+        '200':
+          description: Products retrieved successfully
+
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductResponse'
+
+        '400':
+          $ref: './common/errors.yaml#/components/responses/BadRequest'
+
+        '500':
+          $ref: './common/errors.yaml#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Products
+
+      operationId: createProduct
+
+      summary: Create a catalog product
+
+      description: >
+        Creates a new product in DRAFT status
+        for the specified tenant.
+
+        Product attributes must conform to
+        the selected attribute set.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+      requestBody:
+        required: true
+
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+
+      responses:
+
+        '201':
+          description: Product created successfully
+
+          headers:
+            Location:
+              description: URI of the created product
+              schema:
+                type: string
+
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '400':
+          description: Invalid product information
+
+        '404':
+          description: Attribute set not found
+
+        '409':
+          description: Product slug already exists
+
+        '500':
+          $ref: './common/errors.yaml#/components/responses/InternalServerError'
+
+  /api/v1/catalog/products/{productId}:
+
+    get:
+      tags:
+        - Products
+
+      operationId: getProductById
+
+      summary: Retrieve a product by ID
+
+      description: >
+        Retrieves a product belonging to
+        the specified tenant.
+
+      parameters:
+
+        - $ref: '#/components/parameters/TenantId'
+
+        - name: productId
+          in: path
+          required: true
+
+          description: Unique product identifier
+
+          schema:
+            type: string
+            format: uuid
+
+      responses:
+
+        '200':
+          description: Product retrieved successfully
+
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '400':
+          $ref: './common/errors.yaml#/components/responses/BadRequest'
+
+        '404':
+          $ref: './common/errors.yaml#/components/responses/NotFound'
+
+        '500':
+          $ref: './common/errors.yaml#/components/responses/InternalServerError'
+
+  /api/v1/catalog/products/{productId}/activate:
+    post:
+      tags:
+        - Products
+      operationId: activateProduct
+      summary: Activate a catalog product
+      description: >
+        Activates a product currently in DRAFT
+        or INACTIVE status.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/ProductId'
+
+      responses:
+        '200':
+          description: Product activated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '404':
+          $ref: './common/errors.yaml#/components/responses/NotFound'
+
+        '409':
+          $ref: '#/components/responses/InvalidProductState'
+
+  /api/v1/catalog/products/{productId}/deactivate:
+    post:
+      tags:
+        - Products
+      operationId: deactivateProduct
+      summary: Deactivate a catalog product
+      description: >
+        Deactivates a product currently in ACTIVE status.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/ProductId'
+
+      responses:
+        '200':
+          description: Product deactivated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '404':
+          $ref: './common/errors.yaml#/components/responses/NotFound'
+
+        '409':
+          $ref: '#/components/responses/InvalidProductState'
+
+  /api/v1/catalog/products/{productId}/archive:
+    post:
+      tags:
+        - Products
+      operationId: archiveProduct
+      summary: Archive a catalog product
+      description: >
+        Archives a product.
+        Archived products cannot be reactivated.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/ProductId'
+
+      responses:
+        '200':
+          description: Product archived successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '404':
+          $ref: './common/errors.yaml#/components/responses/NotFound'
+
+        '409':
+          $ref: '#/components/responses/InvalidProductState'
+
+components:
+
+  parameters:
+
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      description: Unique product identifier
+      schema:
+        type: string
+        format: uuid
+
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+
+      description: >
+        Temporary local-development tenant identifier.
+        Will be replaced by authenticated tenant context.
+
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    InvalidProductState:
+      description: Invalid product lifecycle transition
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LifecycleErrorResponse'
+
+  schemas:
+
+    CreateProductRequest:
+      type: object
+
+      required:
+        - attributeSetId
+        - name
+        - slug
+        - attributes
+
+      properties:
+
+        attributeSetId:
+          type: string
+          format: uuid
+
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+        shortDescription:
+          type: string
+
+        description:
+          type: string
+
+        brandId:
+          type: string
+          format: uuid
+
+        attributes:
+          type: object
+          additionalProperties: true
+
+    LifecycleErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - timestamp
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_PRODUCT_STATE
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    ProductStatus:
+      type: string
+
+      enum:
+        - DRAFT
+        - ACTIVE
+        - INACTIVE
+        - ARCHIVED
+
+    ProductResponse:
+      type: object
+
+      required:
+        - id
+        - tenantId
+        - attributeSetId
+        - name
+        - slug
+        - attributes
+        - status
+        - createdAt
+        - updatedAt
+
+      properties:
+
+        id:
+          type: string
+          format: uuid
+
+        tenantId:
+          type: string
+          format: uuid
+
+        attributeSetId:
+          type: string
+          format: uuid
+
+        name:
+          type: string
+          maxLength: 255
+
+        slug:
+          type: string
+          maxLength: 255
+
+        shortDescription:
+          type: string
+          nullable: true
+
+        description:
+          type: string
+          nullable: true
+
+        brandId:
+          type: string
+          format: uuid
+          nullable: true
+
+        attributes:
+          type: object
+          additionalProperties: true
+
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+
+        createdAt:
+          type: string
+          format: date-time
+
+        updatedAt:
+          type: string
+          format: date-

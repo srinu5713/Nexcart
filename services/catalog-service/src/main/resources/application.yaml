@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: nexcart-catalog-service
+
+  datasource:
+    url: jdbc:postgresql://${CATALOG_DB_HOST}:${CATALOG_DB_PORT}/${CATALOG_DB_NAME}
+    username: ${CATALOG_DB_USERNAME}
+    password: ${CATALOG_DB_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    locations:
+      - classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:18081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: true
+
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+    operations-sorter: method
+
+    urls:
+      - name: Products
+        url: /openapi/catalog-api.yaml
+
+      - name: Attribute Sets
+        url: /openapi/attribute-sets-api.yaml
+
+    urls-primary-name: Products
