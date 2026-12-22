@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Attribute Definitions
+  version: 1.0.0
+servers:
+- url: http://localhost:18081
+paths:
+  /api/v1/catalog/attribute-definitions:
+    post:
+      tags:
+      - Attribute Definitions
+      operationId: createAttributeDefinition
+      summary: createAttributeDefinition
+      parameters:
+      - &id001
+        name: X-Tenant-Id
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAttributeDefinitionRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeDefinitionResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    get:
+      tags:
+      - Attribute Definitions
+      operationId: listAttributeDefinitions
+      summary: listAttributeDefinitions
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttributeDefinitionResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/attribute-definitions/{definitionId}:
+    get:
+      tags:
+      - Attribute Definitions
+      operationId: getAttributeDefinition
+      summary: getAttributeDefinition
+      parameters:
+      - *id001
+      - name: definitionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeDefinitionResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+components:
+  schemas:
+    CreateAttributeDefinitionRequest:
+      type: object
+      properties:
+        code: &id002
+          type: string
+        name: *id002
+        dataType: &id005
+          type: string
+          enum:
+          - STRING
+          - INTEGER
+          - DECIMAL
+          - BOOLEAN
+          - DATE
+          - ENUM
+        scope: &id006
+          type: string
+          enum:
+          - PRODUCT
+          - VARIANT
+        required: &id003
+          type: boolean
+        searchable: *id003
+        filterable: *id003
+        variantDefining: *id003
+        unit: *id002
+        allowedValues: &id007
+          type: array
+          items: *id002
+      required:
+      - code
+      - name
+      - dataType
+      - scope
+    AttributeDefinitionResponse:
+      type: object
+      properties:
+        id: &id004
+          type: string
+          format: uuid
+        tenantId: *id004
+        code: *id002
+        name: *id002
+        dataType: *id005
+        scope: *id006
+        required: *id003
+        searchable: *id003
+        filterable: *id003
+        variantDefining: *id003
+        unit: *id002
+        allowedValues: *id007
+      required:
+      - id
+      - tenantId
+      - code
+      - name
+      - dataType
+      - scope

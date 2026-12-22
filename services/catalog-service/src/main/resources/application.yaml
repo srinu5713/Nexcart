@@ -37,16 +37,23 @@ springdoc:
     enabled: true
 
   swagger-ui:
-    enabled: true
-    path: /swagger-ui.html
-    disable-swagger-default-url: true
-    operations-sorter: method
-
     urls:
       - name: Products
         url: /openapi/catalog-api.yaml
 
       - name: Attribute Sets
         url: /openapi/attribute-sets-api.yaml
+
+      - name: Attribute Definitions
+        url: /openapi/attribute-definitions-api.yaml
+
+      - name: Product Variants
+        url: /openapi/product-variants-api.yaml
+
+      - name: Categories
+        url: /openapi/categories-api.yaml
+
+      - name: Brands
+        url: /openapi/brands-api.yaml
 
     urls-primary-name: Products

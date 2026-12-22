@@ -1,23 +1,19 @@
 package com.nexcart.catalog_service.api.controller;
 
-import com.nexcart.catalog_service.api.dto.CreateProductRequest;
-import com.nexcart.catalog_service.api.dto.ProductResponse;
+import com.nexcart.catalog_service.api.mapper.ProductApiMapper;
 
 import com.nexcart.catalog_service.application.command.CreateProductCommand;
-import com.nexcart.catalog_service.application.service.ProductApplicationService;
+import com.nexcart.catalog_service.application.service.ProductService;
 
 import com.nexcart.catalog_service.domain.product.Product;
 
-import jakarta.validation.Valid;
+import com.nexcart.catalog_service.generated.api.ProductsApi;
 
+import com.nexcart.catalog_service.generated.model.CreateProductRequest;
+import com.nexcart.catalog_service.generated.model.ProductResponse;
+import com.nexcart.catalog_service.generated.model.UpdateProductAttributesRequest;
+import com.nexcart.catalog_service.generated.model.UpdateProductRequest;
 import org.springframework.http.ResponseEntity;
-
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -26,113 +22,160 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/catalog/products")
-public class ProductController {
+public class ProductController implements ProductsApi {
 
-    private final ProductApplicationService productService;
+    private final ProductService productService;
+
+    private final ProductApiMapper productApiMapper;
 
     public ProductController(
-            ProductApplicationService productService
+            ProductService productService,
+            ProductApiMapper productApiMapper
     ) {
+
         this.productService = productService;
+        this.productApiMapper = productApiMapper;
     }
 
-    @GetMapping
+    @Override
     public ResponseEntity<List<ProductResponse>> listProducts(
-            @RequestHeader("X-Tenant-Id") UUID tenantId
+            UUID xTenantId
     ) {
 
         List<ProductResponse> products =
-                productService.getProducts(tenantId)
+                productService.getProducts(xTenantId)
                         .stream()
-                        .map(ProductResponse::from)
+                        .map(productApiMapper::toResponse)
                         .toList();
 
         return ResponseEntity.ok(products);
     }
 
-    @GetMapping("/{productId}")
+    @Override
+    public ResponseEntity<ProductResponse> updateProduct(
+            UUID xTenantId,
+            UUID productId,
+            UpdateProductRequest updateProductRequest
+    ) {
+
+        var command = productApiMapper.toUpdateCommand(
+                xTenantId,
+                productId,
+                updateProductRequest
+        );
+
+        Product updatedProduct =
+                productService.updateProduct(command);
+
+        return ResponseEntity.ok(
+                productApiMapper.toResponse(updatedProduct)
+        );
+    }
+
+    @Override
+    public ResponseEntity<ProductResponse> updateProductAttributes(
+            UUID xTenantId,
+            UUID productId,
+            UpdateProductAttributesRequest request
+    ) {
+
+        var command =
+                productApiMapper.toUpdateAttributesCommand(
+                        xTenantId,
+                        productId,
+                        request
+                );
+
+        Product updatedProduct =
+                productService.updateProductAttributes(command);
+
+        return ResponseEntity.ok(
+                productApiMapper.toResponse(updatedProduct)
+        );
+    }
+
+
+    @Override
     public ResponseEntity<ProductResponse> getProductById(
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
-            @PathVariable UUID productId
+            UUID xTenantId,
+            UUID productId
     ) {
 
         return toResponse(
                 productService.getProduct(
-                        tenantId,
+                        xTenantId,
                         productId
                 )
         );
     }
 
-    @PostMapping
+    @Override
     public ResponseEntity<ProductResponse> createProduct(
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
-            @Valid @RequestBody CreateProductRequest request
+            UUID xTenantId,
+            CreateProductRequest createProductRequest
     ) {
 
         CreateProductCommand command =
-                new CreateProductCommand(
-                        tenantId,
-                        request.attributeSetId(),
-                        request.name(),
-                        request.slug(),
-                        request.shortDescription(),
-                        request.description(),
-                        request.brandId(),
-                        request.attributes()
+                productApiMapper.toCommand(
+                        xTenantId,
+                        createProductRequest
                 );
 
         Product createdProduct =
                 productService.createProduct(command);
 
         URI location = URI.create(
-                "/api/v1/catalog/products/"
+                ProductsApi.PATH_LIST_PRODUCTS
+                        + "/"
                         + createdProduct.id()
         );
 
         return ResponseEntity
                 .created(location)
-                .body(ProductResponse.from(createdProduct));
+                .body(
+                        productApiMapper.toResponse(
+                                createdProduct
+                        )
+                );
     }
 
-    @PostMapping("/{productId}/activate")
+    @Override
     public ResponseEntity<ProductResponse> activateProduct(
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
-            @PathVariable UUID productId
+            UUID xTenantId,
+            UUID productId
     ) {
 
         return toResponse(
                 productService.activateProduct(
-                        tenantId,
+                        xTenantId,
                         productId
                 )
         );
     }
 
-    @PostMapping("/{productId}/deactivate")
+    @Override
     public ResponseEntity<ProductResponse> deactivateProduct(
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
-            @PathVariable UUID productId
+            UUID xTenantId,
+            UUID productId
     ) {
 
         return toResponse(
                 productService.deactivateProduct(
-                        tenantId,
+                        xTenantId,
                         productId
                 )
         );
     }
 
-    @PostMapping("/{productId}/archive")
+    @Override
     public ResponseEntity<ProductResponse> archiveProduct(
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
-            @PathVariable UUID productId
+            UUID xTenantId,
+            UUID productId
     ) {
 
         return toResponse(
                 productService.archiveProduct(
-                        tenantId,
+                        xTenantId,
                         productId
                 )
         );
@@ -143,10 +186,10 @@ public class ProductController {
     ) {
 
         return product
-                .map(ProductResponse::from)
+                .map(productApiMapper::toResponse)
                 .map(ResponseEntity::ok)
-                .orElseGet(() ->
-                        ResponseEntity.notFound().build()
+                .orElseGet(
+                        () -> ResponseEntity.notFound().build()
                 );
     }
 }

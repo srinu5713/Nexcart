@@ -156,6 +156,99 @@ paths:
 
         '500':
           $ref: './common/errors.yaml#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Products
+
+      operationId: updateProduct
+
+      summary: Update product details
+
+      description: >
+        Partially updates product details.
+
+        Omitted or null fields remain unchanged.
+        Archived products cannot be modified.
+
+        Product attributes and lifecycle status
+        are managed through separate operations.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/ProductId'
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '400':
+          description: Invalid product details
+
+        '404':
+          description: Product not found
+
+        '409':
+          description: Product update conflict
+
+
+  /api/v1/catalog/products/{productId}/attributes:
+    patch:
+      tags:
+        - Products
+
+      operationId: updateProductAttributes
+
+      summary: Update product attributes
+
+      description: >
+        Partially updates product-level attributes.
+
+        Existing attributes not included in the request
+        remain unchanged.
+
+        Values are validated against the product's
+        associated Attribute Set.
+
+        Archived products cannot be modified.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/ProductId'
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductAttributesRequest'
+
+      responses:
+        '200':
+          description: Product attributes updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+
+        '400':
+          description: Invalid attribute values
+
+        '404':
+          description: Product or Attribute Set not found
+
+        '409':
+          description: Product cannot be modified in its current state
 
   /api/v1/catalog/products/{productId}/activate:
     post:
@@ -403,4 +496,47 @@ components:
 
         updatedAt:
           type: string
-          format: date-
+          format: date-time
+
+
+    UpdateProductRequest:
+      type: object
+
+      minProperties: 1
+
+      properties:
+
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+        shortDescription:
+          type: string
+
+        description:
+          type: string
+
+        brandId:
+          type: string
+          format: uuid
+    UpdateProductAttributesRequest:
+      type: object
+
+      required:
+        - attributes
+
+      properties:
+        attributes:
+          type: object
+          minProperties: 1
+          description: >
+            Product attributes to update.
+            Omitted attributes remain unchanged.
+            Null values are not supported.
+          additionalProperties: true

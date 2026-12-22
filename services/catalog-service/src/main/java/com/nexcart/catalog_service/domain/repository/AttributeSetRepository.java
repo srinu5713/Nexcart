@@ -2,6 +2,7 @@ package com.nexcart.catalog_service.domain.repository;
 
 import com.nexcart.catalog_service.domain.attribute.AttributeSet;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,5 +18,11 @@ public interface AttributeSetRepository {
             String code
     );
 
-    AttributeSet save(AttributeSet attributeSet);
+    List<AttributeSet> findAllByTenantId(
+            UUID tenantId
+    );
+
+    AttributeSet save(
+            AttributeSet attributeSet
+    );
 }

@@ -1,131 +1,67 @@
 package com.nexcart.catalog_service.api.controller;
 
-import com.nexcart.catalog_service.api.dto.AttributeSetResponse;
-import com.nexcart.catalog_service.api.dto.CreateAttributeSetRequest;
+import com.nexcart.catalog_service.application.service.AttributeSetService;
+import com.nexcart.catalog_service.api.mapper.AttributeSetApiMapper;
+import com.nexcart.catalog_service.generated.attributes.api.AttributeSetsApi;
+import com.nexcart.catalog_service.generated.attributes.model.*;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.RestController;
+import com.nexcart.catalog_service.application.service.AttributeSetMembershipService;
+import com.nexcart.catalog_service.generated.attributes.model.AssociateAttributeDefinitionRequest;
 
-import com.nexcart.catalog_service.domain.attribute.AttributeDefinition;
-import com.nexcart.catalog_service.domain.attribute.AttributeSet;
-import com.nexcart.catalog_service.domain.repository.AttributeSetRepository;
-
-import jakarta.validation.Valid;
-
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.net.URI;
-import java.util.List;
-import java.util.UUID;
-
-import static org.springframework.http.HttpStatus.CONFLICT;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
+import java.util.*;
 
 @RestController
-@RequestMapping("/api/v1/catalog/attribute-sets")
-public class AttributeSetController {
-
-    private final AttributeSetRepository repository;
+public class AttributeSetController implements AttributeSetsApi {
+    private final AttributeSetService service;
+    private final AttributeSetApiMapper mapper;
+    private final AttributeSetMembershipService membershipService;
 
     public AttributeSetController(
-            AttributeSetRepository repository
+            AttributeSetService attributeSetService,
+            AttributeSetMembershipService membershipService,
+            AttributeSetApiMapper attributeSetApiMapper
     ) {
-        this.repository = repository;
+
+        this.service = attributeSetService;
+        this.membershipService = membershipService;
+        this.mapper = attributeSetApiMapper;
     }
 
-    @PostMapping
-    public ResponseEntity<AttributeSetResponse> createAttributeSet(
 
-            @RequestHeader("X-Tenant-Id")
-            UUID tenantId,
-
-            @Valid
-            @RequestBody
-            CreateAttributeSetRequest request
-
-    ) {
-
-        if (repository.findByCode(
-                tenantId,
-                request.code()
-        ).isPresent()) {
-
-            throw new ResponseStatusException(
-                    CONFLICT,
-                    "Attribute set code already exists"
-            );
-        }
-
-        List<AttributeDefinition> definitions =
-                request.definitions()
-                        .stream()
-                        .map(definition ->
-                                new AttributeDefinition(
-                                        UUID.randomUUID(),
-                                        tenantId,
-                                        definition.code(),
-                                        definition.name(),
-                                        definition.dataType(),
-                                        definition.scope(),
-                                        definition.required(),
-                                        definition.searchable(),
-                                        definition.filterable(),
-                                        definition.variantDefining(),
-                                        definition.unit(),
-                                        definition.allowedValues()
-                                )
-                        )
-                        .toList();
-
-        AttributeSet attributeSet = new AttributeSet(
-                UUID.randomUUID(),
-                tenantId,
-                request.code(),
-                request.name(),
-                definitions
-        );
-
-        AttributeSet saved;
-
-        try {
-            saved = repository.save(attributeSet);
-        } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(
-                    CONFLICT,
-                    "Attribute set or definition conflicts with existing data",
-                    exception
-            );
-        }
-
-        URI location = URI.create(
-                "/api/v1/catalog/attribute-sets/" + saved.id()
-        );
-
-        return ResponseEntity
-                .created(location)
-                .body(AttributeSetResponse.from(saved));
+    @Override
+    public ResponseEntity<AttributeSetResponse> createAttributeSet(UUID t, CreateAttributeSetRequest r) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.response(service.createAttributeSet(mapper.create(t, r))));
     }
 
-    @GetMapping("/{attributeSetId}")
-    public AttributeSetResponse getAttributeSet(
-
-            @RequestHeader("X-Tenant-Id")
-            UUID tenantId,
-
-            @PathVariable
-            UUID attributeSetId
-
+    @Override
+    public ResponseEntity<AttributeSetResponse> associateAttributeDefinition(
+            UUID xTenantId,
+            UUID attributeSetId,
+            AssociateAttributeDefinitionRequest request
     ) {
 
-        AttributeSet attributeSet = repository
-                .findById(tenantId, attributeSetId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                NOT_FOUND,
-                                "Attribute set not found"
-                        )
-                );
+        var command = mapper.toAssociateCommand(
+                xTenantId,
+                attributeSetId,
+                request
+        );
 
-        return AttributeSetResponse.from(attributeSet);
+        var updatedAttributeSet =
+                membershipService.associate(command);
+
+        return ResponseEntity.ok(
+                mapper.response(updatedAttributeSet)
+        );
+    }
+
+    @Override
+    public ResponseEntity<AttributeSetResponse> getAttributeSet(UUID t, UUID id) {
+        return ResponseEntity.ok(mapper.response(service.getAttributeSet(t, id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Attribute set not found"))));
+    }
+
+    @Override
+    public ResponseEntity<List<AttributeSetResponse>> listAttributeSets(UUID t) {
+        return ResponseEntity.ok(service.listAttributeSets(t).stream().map(mapper::response).toList());
     }
 }

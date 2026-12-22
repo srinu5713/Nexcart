@@ -1,0 +1,231 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Categories
+  version: 1.0.0
+servers:
+- url: http://localhost:18081
+paths:
+  /api/v1/catalog/categories:
+    post:
+      tags:
+      - Categories
+      operationId: createCategory
+      summary: createCategory
+      parameters:
+      - &id001
+        name: X-Tenant-Id
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    get:
+      tags:
+      - Categories
+      operationId: listCategories
+      summary: listCategories
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/categories/{categoryId}:
+    get:
+      tags:
+      - Categories
+      operationId: getCategory
+      summary: getCategory
+      parameters:
+      - *id001
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    patch:
+      tags:
+      - Categories
+      operationId: updateCategory
+      summary: updateCategory
+      parameters:
+      - *id001
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCategoryRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/products/{productId}/categories:
+    put:
+      tags:
+      - Categories
+      operationId: replaceProductCategories
+      summary: replaceProductCategories
+      parameters:
+      - *id001
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceProductCategoriesRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategoriesResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    get:
+      tags:
+      - Categories
+      operationId: getProductCategories
+      summary: getProductCategories
+      parameters:
+      - *id001
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategoriesResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+components:
+  schemas:
+    CreateCategoryRequest:
+      type: object
+      properties: &id003
+        code: &id002
+          type: string
+        name: *id002
+        description: *id002
+        parentId: &id004
+          type: string
+          format: uuid
+      required:
+      - code
+      - name
+    UpdateCategoryRequest:
+      type: object
+      properties: *id003
+    CategoryResponse:
+      type: object
+      properties:
+        id: *id004
+        tenantId: *id004
+        code: *id002
+        name: *id002
+        description: *id002
+        parentId: *id004
+      required:
+      - id
+      - tenantId
+      - code
+      - name
+    ReplaceProductCategoriesRequest:
+      type: object
+      properties:
+        categoryIds:
+          type: array
+          uniqueItems: true
+          items: *id004
+      required:
+      - categoryIds
+    ProductCategoriesResponse:
+      type: object
+      properties:
+        productId: *id004
+        categoryIds:
+          type: array
+          items: *id004
+      required:
+      - productId
+      - categoryIds

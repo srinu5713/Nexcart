@@ -18,10 +18,47 @@ paths:
 
   /api/v1/catalog/attribute-sets:
 
+    get:
+      tags:
+        - Attribute Sets
+
+      operationId: listAttributeSets
+
+      summary: List tenant attribute sets
+
+      description: >
+        Retrieves all attribute sets belonging
+        to the specified tenant.
+
+        Each attribute set includes its
+        associated attribute definitions.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+      responses:
+        '200':
+          description: Attribute sets retrieved successfully
+
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttributeSetResponse'
+
+        '400':
+          description: Invalid tenant identifier
+
+        '500':
+          description: Unexpected server error
+
     post:
       tags:
         - Attribute Sets
+
       operationId: createAttributeSet
+
       summary: Create an attribute set
 
       parameters:
@@ -53,18 +90,14 @@ paths:
     get:
       tags:
         - Attribute Sets
+
       operationId: getAttributeSet
+
       summary: Retrieve an attribute set
 
       parameters:
         - $ref: '#/components/parameters/TenantId'
-
-        - name: attributeSetId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: '#/components/parameters/AttributeSetId'
 
       responses:
         '200':
@@ -77,6 +110,57 @@ paths:
         '404':
           description: Attribute set not found
 
+    put:
+      tags:
+        - Attribute Sets
+
+      operationId: associateAttributeDefinition
+
+      summary: Associate an existing definition with an attribute set
+
+      description: >
+        Idempotently associates a tenant-owned reusable
+        attribute definition with a tenant-owned attribute set.
+
+        The association must not create duplicate relationships.
+
+        Both the attribute set and definition must belong
+        to the tenant identified by X-Tenant-Id.
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/AttributeSetId'
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - definitionId
+              properties:
+                definitionId:
+                  type: string
+                  format: uuid
+
+      responses:
+        '200':
+          description: Updated attribute set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeSetResponse'
+
+        '400':
+          description: Invalid association
+
+        '404':
+          description: Attribute set or definition not found
+
+        '409':
+          description: Conflicting attribute code
+
 components:
 
   parameters:
@@ -86,6 +170,15 @@ components:
       in: header
       required: true
       description: Temporary local-development tenant identifier
+      schema:
+        type: string
+        format: uuid
+
+    AttributeSetId:
+      name: attributeSetId
+      in: path
+      required: true
+      description: Unique identifier of the attribute set
       schema:
         type: string
         format: uuid
@@ -101,6 +194,7 @@ components:
         - scope
 
       properties:
+
         code:
           type: string
           pattern: '^[a-z][a-z0-9_]*$'
@@ -153,6 +247,7 @@ components:
         - definitions
 
       properties:
+
         code:
           type: string
           pattern: '^[a-z][a-z0-9_]*$'
@@ -186,6 +281,7 @@ components:
         - definitions
 
       properties:
+
         id:
           type: string
           format: uuid

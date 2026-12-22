@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Brands
+  version: 1.0.0
+servers:
+- url: http://localhost:18081
+paths:
+  /api/v1/catalog/brands:
+    post:
+      tags:
+      - Brands
+      operationId: createBrand
+      summary: createBrand
+      parameters:
+      - &id001
+        name: X-Tenant-Id
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBrandRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrandResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    get:
+      tags:
+      - Brands
+      operationId: listBrands
+      summary: listBrands
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BrandResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/brands/{brandId}:
+    get:
+      tags:
+      - Brands
+      operationId: getBrand
+      summary: getBrand
+      parameters:
+      - *id001
+      - name: brandId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrandResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    patch:
+      tags:
+      - Brands
+      operationId: updateBrand
+      summary: updateBrand
+      parameters:
+      - *id001
+      - name: brandId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBrandRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BrandResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+components:
+  schemas:
+    CreateBrandRequest:
+      type: object
+      properties: &id003
+        code: &id002
+          type: string
+        name: *id002
+        description: *id002
+      required:
+      - code
+      - name
+    UpdateBrandRequest:
+      type: object
+      properties: *id003
+    BrandResponse:
+      type: object
+      properties:
+        id: &id004
+          type: string
+          format: uuid
+        tenantId: *id004
+        code: *id002
+        name: *id002
+        description: *id002
+      required:
+      - id
+      - tenantId
+      - code
+      - name

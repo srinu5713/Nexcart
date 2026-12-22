@@ -15,6 +15,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -75,6 +76,34 @@ public class AttributeSetRepositoryAdapter
         );
 
         return results.stream().findFirst();
+    }
+
+    @Override
+    public List<AttributeSet> findAllByTenantId(
+            UUID tenantId
+    ) {
+
+        Objects.requireNonNull(
+                tenantId,
+                "Tenant ID is required"
+        );
+
+        String sql = """
+            SELECT
+                id,
+                tenant_id,
+                code,
+                name
+            FROM attribute_sets
+            WHERE tenant_id = ?
+            ORDER BY code ASC, id ASC
+            """;
+
+        return jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> mapAttributeSet(rs),
+                tenantId
+        );
     }
 
     private AttributeSet mapAttributeSet(

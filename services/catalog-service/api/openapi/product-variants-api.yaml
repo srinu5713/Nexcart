@@ -1,0 +1,247 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Product Variants
+  version: 1.0.0
+servers:
+- url: http://localhost:18081
+paths:
+  /api/v1/catalog/products/{productId}/variants:
+    post:
+      tags:
+      - Product Variants
+      operationId: createVariant
+      summary: createVariant
+      parameters:
+      - &id001
+        name: X-Tenant-Id
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - &id002
+        name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVariantRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    get:
+      tags:
+      - Product Variants
+      operationId: listProductVariants
+      summary: listProductVariants
+      parameters:
+      - *id001
+      - *id002
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/products/{productId}/variants/{variantId}:
+    get:
+      tags:
+      - Product Variants
+      operationId: getVariant
+      summary: getVariant
+      parameters:
+      - *id001
+      - *id002
+      - &id003
+        name: variantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+    patch:
+      tags:
+      - Product Variants
+      operationId: updateVariant
+      summary: updateVariant
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVariantRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/products/{productId}/variants/{variantId}/activate:
+    post:
+      tags:
+      - Product Variants
+      operationId: activateVariant
+      summary: activateVariant
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/products/{productId}/variants/{variantId}/deactivate:
+    post:
+      tags:
+      - Product Variants
+      operationId: deactivateVariant
+      summary: deactivateVariant
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+  /api/v1/catalog/products/{productId}/variants/{variantId}/archive:
+    post:
+      tags:
+      - Product Variants
+      operationId: archiveVariant
+      summary: archiveVariant
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantResponse'
+        '400':
+          description: Invalid request
+        '404':
+          description: Resource not found
+        '409':
+          description: Conflict
+components:
+  schemas:
+    CreateVariantRequest:
+      type: object
+      properties:
+        sku: &id004
+          type: string
+        name: *id004
+        attributes: &id005
+          type: object
+          additionalProperties: true
+          description: Attribute code to JSON value mapping
+      required:
+      - sku
+      - attributes
+    UpdateVariantRequest:
+      type: object
+      properties:
+        sku: *id004
+        name: *id004
+        attributes: *id005
+    VariantResponse:
+      type: object
+      properties:
+        id: &id006
+          type: string
+          format: uuid
+        tenantId: *id006
+        productId: *id006
+        sku: *id004
+        name: *id004
+        attributes: *id005
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - tenantId
+      - productId
+      - sku
+      - status

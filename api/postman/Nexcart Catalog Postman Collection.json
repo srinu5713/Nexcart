@@ -1,0 +1,371 @@
+{
+  "info": {
+    "name": "Nexcart Catalog Service | Local API",
+    "description": "Contract-aligned development collection based on Product and Attribute Set operations discussed. PATCH Product Details is included as pending runtime verification. X-Tenant-Id is for trusted local development only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Attribute Sets",
+      "item": [
+        {
+          "name": "01 Create Attribute Set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/attribute-sets",
+            "description": "Creates an attribute set and inline definitions. Run first. Code is unique per tenant; change code if already used.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"smartphone_postman\",\n  \"name\": \"Smartphone Postman Test\",\n  \"definitions\": [\n    {\n      \"code\": \"display_size\",\n      \"name\": \"Display Size\",\n      \"dataType\": \"DECIMAL\",\n      \"scope\": \"PRODUCT\",\n      \"required\": true,\n      \"searchable\": true,\n      \"filterable\": true,\n      \"variantDefining\": false,\n      \"unit\": \"inch\",\n      \"allowedValues\": []\n    },\n    {\n      \"code\": \"supports_5g\",\n      \"name\": \"Supports 5G\",\n      \"dataType\": \"BOOLEAN\",\n      \"scope\": \"PRODUCT\",\n      \"required\": true,\n      \"searchable\": true,\n      \"filterable\": true,\n      \"variantDefining\": false,\n      \"unit\": null,\n      \"allowedValues\": []\n    },\n    {\n      \"code\": \"color\",\n      \"name\": \"Color\",\n      \"dataType\": \"ENUM\",\n      \"scope\": \"VARIANT\",\n      \"required\": true,\n      \"searchable\": true,\n      \"filterable\": true,\n      \"variantDefining\": true,\n      \"unit\": null,\n      \"allowedValues\": [\n        \"BLACK\",\n        \"WHITE\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const data = pm.response.json(); if (data.id) pm.environment.set(\"attributeSetId\", data.id); } catch (e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Get Attribute Set",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/attribute-sets/{{attributeSetId}}",
+            "description": "Requires attributeSetId from create."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "01 List Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products",
+            "description": "List tenant products."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Get Product by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products/{{productId}}",
+            "description": "Requires productId from a successful create."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products",
+            "description": "Requires an existing attributeSetId. Create Attribute Set first. Slug should be unique within tenant.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attributeSetId\": \"{{attributeSetId}}\",\n  \"name\": \"Samsung Galaxy S24 Postman Test\",\n  \"slug\": \"samsung-galaxy-s24-postman-test\",\n  \"shortDescription\": \"Local test product\",\n  \"description\": \"Created through Postman\",\n  \"attributes\": {\n    \"display_size\": 6.2,\n    \"supports_5g\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const data = pm.response.json(); if (data.id) pm.environment.set(\"productId\", data.id); } catch (e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 PATCH Product Details (verify implementation)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products/{{productId}}",
+            "description": "PATCH operation was designed in NC-M001.6A; verify it has been implemented and regenerated before running.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Samsung Galaxy S24 Postman Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Activate Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products/{{productId}}/activate",
+            "description": "Requires product in DRAFT or INACTIVE."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Deactivate Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products/{{productId}}/deactivate",
+            "description": "Requires product ACTIVE."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Archive Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products/{{productId}}/archive",
+            "description": "Irreversible under current lifecycle rules; run last."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Negative checks (non-destructive)",
+      "item": [
+        {
+          "name": "Unknown Product -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/products/11111111-1111-4111-8111-111111111111",
+            "description": "Checks missing product."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown Attribute Set -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{tenantId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalog/attribute-sets/11111111-1111-4111-8111-111111111111",
+            "description": "Checks missing attribute set."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:18081"
+    }
+  ]
+}

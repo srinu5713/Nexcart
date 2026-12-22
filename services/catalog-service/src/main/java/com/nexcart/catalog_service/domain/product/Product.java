@@ -10,19 +10,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public record Product(
-        UUID id,
-        UUID tenantId,
-        UUID attributeSetId,
-        String name,
-        String slug,
-        String shortDescription,
-        String description,
-        UUID brandId,
-        List<AttributeValue> attributes,
-        ProductStatus status,
-        Instant createdAt,
-        Instant updatedAt
+public record Product(UUID id, UUID tenantId, UUID attributeSetId, String name, String slug, String shortDescription,
+                      String description, UUID brandId, List<AttributeValue> attributes, ProductStatus status,
+                      Instant createdAt, Instant updatedAt
 
 ) {
 
@@ -116,6 +106,27 @@ public record Product(
         AttributeValidator.validate(attributeSet, AttributeScope.PRODUCT, newAttributes);
 
         return new Product(id, tenantId, attributeSetId, name, slug, shortDescription, description, brandId, newAttributes, status, createdAt, Instant.now());
+    }
+
+    public Product updateDetails(String newName, String newSlug, String newShortDescription, String newDescription, UUID newBrandId) {
+
+        if (status == ProductStatus.ARCHIVED) {
+            throw new IllegalStateException("Archived products cannot be modified");
+        }
+
+        return new Product(id, tenantId, attributeSetId,
+
+                newName != null ? newName : name,
+
+                newSlug != null ? newSlug : slug,
+
+                newShortDescription != null ? newShortDescription : shortDescription,
+
+                newDescription != null ? newDescription : description,
+
+                newBrandId != null ? newBrandId : brandId,
+
+                attributes, status, createdAt, Instant.now());
     }
 
     public Product activate() {

@@ -22,67 +22,50 @@
 
     <properties>
         <java.version>21</java.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
     </properties>
 
     <dependencies>
 
-        <!-- OpenAPI 3 and Swagger UI -->
+        <!-- OpenAPI and Swagger UI -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>3.3.0</version>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- SPRING BOOT WEB -->
-        <!-- ================================ -->
-
+        <!-- Spring Boot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- VALIDATION -->
-        <!-- ================================ -->
-
+        <!-- Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- ACTUATOR -->
-        <!-- ================================ -->
-
+        <!-- Actuator -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- SPRING DATA JPA -->
-        <!-- ================================ -->
-
+        <!-- Spring Data JPA -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- POSTGRESQL -->
-        <!-- ================================ -->
-
+        <!-- PostgreSQL -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- FLYWAY DATABASE MIGRATIONS -->
-        <!-- ================================ -->
-
+        <!-- Flyway -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
@@ -93,10 +76,7 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- DEVELOPMENT TOOLS -->
-        <!-- ================================ -->
-
+        <!-- Development Tools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
@@ -104,10 +84,7 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- TEST DEPENDENCIES -->
-        <!-- ================================ -->
-
+        <!-- Test Dependencies -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator-test</artifactId>
@@ -126,10 +103,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- ================================ -->
-        <!-- SPRING REST DOCS -->
-        <!-- ================================ -->
-
+        <!-- Spring REST Docs -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-restdocs</artifactId>
@@ -142,16 +116,15 @@
             <scope>test</scope>
         </dependency>
 
-
     </dependencies>
 
     <build>
 
         <plugins>
 
-            <!-- ================================ -->
+            <!-- ====================================== -->
             <!-- SPRING REST DOCS GENERATION -->
-            <!-- ================================ -->
+            <!-- ====================================== -->
 
             <plugin>
                 <groupId>org.asciidoctor</groupId>
@@ -184,15 +157,254 @@
 
             </plugin>
 
-            <!-- ================================ -->
+            <!-- ====================================== -->
+            <!-- CONTRACT-FIRST OPENAPI GENERATION -->
+            <!-- ====================================== -->
+
+            <plugin>
+                <groupId>org.openapitools</groupId>
+                <artifactId>openapi-generator-maven-plugin</artifactId>
+                <version>${openapi-generator.version}</version>
+
+                <!--
+                    Shared configuration for all Catalog API contracts.
+
+                    Each execution overrides only:
+                    - inputSpec
+                    - output
+                    - apiPackage
+                    - modelPackage
+
+                    This keeps generated interfaces consistent.
+                -->
+
+                <configuration>
+                    <generatorName>spring</generatorName>
+
+                    <generateApiTests>false</generateApiTests>
+                    <generateModelTests>false</generateModelTests>
+
+                    <generateApiDocumentation>false</generateApiDocumentation>
+                    <generateModelDocumentation>false</generateModelDocumentation>
+
+                    <configOptions>
+                        <interfaceOnly>true</interfaceOnly>
+                        <skipDefaultInterface>true</skipDefaultInterface>
+                        <useTags>true</useTags>
+                        <requestMappingMode>api_interface</requestMappingMode>
+                        <useSpringBoot4>true</useSpringBoot4>
+                        <useJackson3>true</useJackson3>
+                        <useSpringBuiltInValidation>true</useSpringBuiltInValidation>
+                        <openApiNullable>false</openApiNullable>
+                        <documentationProvider>none</documentationProvider>
+                        <annotationLibrary>none</annotationLibrary>
+                        <sourceFolder>src/main/java</sourceFolder>
+                    </configOptions>
+                </configuration>
+
+                <executions>
+
+                    <!-- ====================================== -->
+                    <!-- PRODUCTS API - EXISTING -->
+                    <!-- ====================================== -->
+
+                    <execution>
+                        <id>generate-catalog-api</id>
+                        <phase>generate-sources</phase>
+
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+
+                        <configuration>
+                            <inputSpec>
+                                ${project.basedir}/api/openapi/catalog-api.yaml
+                            </inputSpec>
+
+                            <output>
+                                ${project.build.directory}/generated-sources/openapi
+                            </output>
+
+                            <apiPackage>
+                                com.nexcart.catalog_service.generated.api
+                            </apiPackage>
+
+                            <modelPackage>
+                                com.nexcart.catalog_service.generated.model
+                            </modelPackage>
+                        </configuration>
+                    </execution>
+
+                    <!-- ====================================== -->
+                    <!-- ATTRIBUTE SETS API - EXISTING -->
+                    <!-- ====================================== -->
+
+                    <execution>
+                        <id>generate-attribute-sets-api</id>
+                        <phase>generate-sources</phase>
+
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+
+                        <configuration>
+                            <inputSpec>
+                                ${project.basedir}/api/openapi/attribute-sets-api.yaml
+                            </inputSpec>
+
+                            <output>
+                                ${project.build.directory}/generated-sources/attribute-sets-openapi
+                            </output>
+
+                            <apiPackage>
+                                com.nexcart.catalog_service.generated.attributes.api
+                            </apiPackage>
+
+                            <modelPackage>
+                                com.nexcart.catalog_service.generated.attributes.model
+                            </modelPackage>
+                        </configuration>
+                    </execution>
+
+                    <!-- ====================================== -->
+                    <!-- ATTRIBUTE DEFINITIONS API - NEW -->
+                    <!-- ====================================== -->
+
+                    <execution>
+                        <id>generate-attribute-definitions-api</id>
+                        <phase>generate-sources</phase>
+
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+
+                        <configuration>
+                            <inputSpec>
+                                ${project.basedir}/api/openapi/attribute-definitions-api.yaml
+                            </inputSpec>
+
+                            <output>
+                                ${project.build.directory}/generated-sources/attribute-definitions-openapi
+                            </output>
+
+                            <apiPackage>
+                                com.nexcart.catalog_service.generated.attributedefinitions.api
+                            </apiPackage>
+
+                            <modelPackage>
+                                com.nexcart.catalog_service.generated.attributedefinitions.model
+                            </modelPackage>
+                        </configuration>
+                    </execution>
+
+                    <!-- ====================================== -->
+                    <!-- PRODUCT VARIANTS API - NEW -->
+                    <!-- ====================================== -->
+
+                    <execution>
+                        <id>generate-product-variants-api</id>
+                        <phase>generate-sources</phase>
+
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+
+                        <configuration>
+                            <inputSpec>
+                                ${project.basedir}/api/openapi/product-variants-api.yaml
+                            </inputSpec>
+
+                            <output>
+                                ${project.build.directory}/generated-sources/product-variants-openapi
+                            </output>
+
+                            <apiPackage>
+                                com.nexcart.catalog_service.generated.variants.api
+                            </apiPackage>
+
+                            <modelPackage>
+                                com.nexcart.catalog_service.generated.variants.model
+                            </modelPackage>
+                        </configuration>
+                    </execution>
+
+                    <!-- ====================================== -->
+                    <!-- CATEGORIES API - NEW -->
+                    <!-- ====================================== -->
+
+                    <execution>
+                        <id>generate-categories-api</id>
+                        <phase>generate-sources</phase>
+
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+
+                        <configuration>
+                            <inputSpec>
+                                ${project.basedir}/api/openapi/categories-api.yaml
+                            </inputSpec>
+
+                            <output>
+                                ${project.build.directory}/generated-sources/categories-openapi
+                            </output>
+
+                            <apiPackage>
+                                com.nexcart.catalog_service.generated.categories.api
+                            </apiPackage>
+
+                            <modelPackage>
+                                com.nexcart.catalog_service.generated.categories.model
+                            </modelPackage>
+                        </configuration>
+                    </execution>
+
+                    <!-- ====================================== -->
+                    <!-- BRANDS API - NEW -->
+                    <!-- ====================================== -->
+
+                    <execution>
+                        <id>generate-brands-api</id>
+                        <phase>generate-sources</phase>
+
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+
+                        <configuration>
+                            <inputSpec>
+                                ${project.basedir}/api/openapi/brands-api.yaml
+                            </inputSpec>
+
+                            <output>
+                                ${project.build.directory}/generated-sources/brands-openapi
+                            </output>
+
+                            <apiPackage>
+                                com.nexcart.catalog_service.generated.brands.api
+                            </apiPackage>
+
+                            <modelPackage>
+                                com.nexcart.catalog_service.generated.brands.model
+                            </modelPackage>
+                        </configuration>
+                    </execution>
+
+                </executions>
+            </plugin>
+
+            <!-- ====================================== -->
             <!-- SPRING BOOT MAVEN PLUGIN -->
-            <!-- ================================ -->
+            <!-- ====================================== -->
 
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
+            <!-- ====================================== -->
+            <!-- COPY OPENAPI CONTRACTS -->
+            <!-- ====================================== -->
 
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -225,6 +437,7 @@
                     </execution>
                 </executions>
             </plugin>
+
         </plugins>
 
     </build>
