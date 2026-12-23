@@ -1,0 +1,153 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Catalog Product Search
+  version: 1.0.0
+  description: Tenant-scoped PostgreSQL-backed product search. Default status ACTIVE; no price or inventory filtering.
+servers:
+- url: http://localhost:18081
+paths:
+  /api/v1/catalog/products/search:
+    get:
+      tags:
+      - Product Search
+      operationId: searchProducts
+      summary: Search catalog products
+      parameters:
+      - name: X-Tenant-Id
+        in: header
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        description: Keyword search over product name, slug and descriptions
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - name: brandId
+        in: query
+        required: false
+        schema: *id001
+      - name: categoryId
+        in: query
+        required: false
+        schema: *id001
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+          default: ACTIVE
+      - name: attributes
+        in: query
+        required: false
+        description: JSON object of product-level attribute equality filters, e.g. {"supports_5g":true}. URL encode this
+          parameter.
+        schema:
+          type: string
+          maxLength: 4000
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - relevance
+          - name_asc
+          - name_desc
+          - newest
+          default: relevance
+      responses:
+        '200':
+          description: Paginated products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSearchPage'
+        '400':
+          description: Invalid search parameters
+components:
+  schemas:
+    SearchProductItem:
+      type: object
+      required:
+      - id
+      - tenantId
+      - attributeSetId
+      - name
+      - slug
+      - status
+      properties:
+        id: *id001
+        tenantId: *id001
+        attributeSetId: *id001
+        name:
+          type: string
+        slug:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        brandId: *id001
+        attributes:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProductSearchPage:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchProductItem'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

@@ -56,4 +56,7 @@ springdoc:
       - name: Brands
         url: /openapi/brands-api.yaml
 
+      - name: Product Search
+        url: /openapi/product-search-api.yaml
+
     urls-primary-name: Products
