@@ -1,0 +1,997 @@
+{
+  "info": {
+    "name": "Nexcart Pricing NC-M002 E2E Regression",
+    "_postman_id": "54034a59-f335-4586-8b3e-6ac48675c297",
+    "description": "Run sequentially using Collection Runner. Synthetic test UUIDs and explicit INR amounts. 16 distinct API operations exercised across 27 requests. Local development only: X-Tenant-Id is not authentication.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Create draft list",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists",
+        "description": "01 Create draft list",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{runCode}}\",\n  \"name\": \"Postman pricing regression\",\n  \"currency\": \"{{currency}}\",\n  \"priority\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const run = Date.now().toString(36) + Math.random().toString(36).slice(2,8);",
+              "for (const key of ['tenantId','otherTenantId','productId','productId2','variantId','missingProductId']) pm.collectionVariables.set(key, pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('runCode','PREG-'+run);",
+              "pm.collectionVariables.set('currency','INR');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const j=pm.response.json();pm.collectionVariables.set('priceListId',j.id);pm.test('draft list',()=>pm.expect(j.status).to.eql('DRAFT'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Get list",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}",
+        "description": "02 Get list"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('same ID',()=>pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('priceListId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 List draft lists",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists?status=DRAFT&page=0&size=100",
+        "description": "03 List draft lists"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('created list present',()=>pm.expect(pm.response.json().content.some(x=>x.id===pm.collectionVariables.get('priceListId'))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Update draft metadata",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}",
+        "description": "04 Update draft metadata",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Updated Postman pricing list\",\n  \"priority\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('priority updated',()=>pm.expect(pm.response.json().priority).to.eql(50));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Duplicate code rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists",
+        "description": "05 Duplicate code rejected",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{runCode}}\",\n  \"name\": \"duplicate\",\n  \"currency\": \"{{currency}}\",\n  \"priority\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Cross tenant read rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{otherTenantId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}",
+        "description": "06 Cross tenant read rejected"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Create product entry",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries",
+        "description": "07 Create product entry",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"amount\": \"300.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const j=pm.response.json();pm.collectionVariables.set('productEntryId',j.id);pm.test('product price',()=>pm.expect(Number(j.amount)).to.eql(300));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Get product entry",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/{{productEntryId}}",
+        "description": "08 Get product entry"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Update product entry",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/{{productEntryId}}",
+        "description": "09 Update product entry",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"320.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('updated amount',()=>pm.expect(Number(pm.response.json().amount)).to.eql(320));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 List product entries",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries?productId={{productId}}&page=0&size=20",
+        "description": "10 List product entries"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('product entry exists',()=>pm.expect(pm.response.json().content.some(x=>x.id===pm.collectionVariables.get('productEntryId'))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Bulk create variant and second product",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/bulk",
+        "description": "11 Bulk create variant and second product",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"variantId\": \"{{variantId}}\",\n      \"amount\": \"250.00\"\n    },\n    {\n      \"productId\": \"{{productId2}}\",\n      \"amount\": \"500.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const j=pm.response.json();pm.test('two created',()=>pm.expect(j.items.length).to.eql(2));pm.collectionVariables.set('variantEntryId',j.items[0].id);pm.collectionVariables.set('secondEntryId',j.items[1].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Bulk update entries",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/bulk",
+        "description": "12 Bulk update entries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"entryId\": \"{{variantEntryId}}\",\n      \"amount\": \"240.00\"\n    },\n    {\n      \"entryId\": \"{{secondEntryId}}\",\n      \"amount\": \"490.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();pm.test('bulk update amounts',()=>{pm.expect(Number(j.items[0].amount)).to.eql(240);pm.expect(Number(j.items[1].amount)).to.eql(490)});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Verify updated entry",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/{{variantEntryId}}",
+        "description": "13 Verify updated entry"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('persisted',()=>pm.expect(Number(pm.response.json().amount)).to.eql(240));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Empty bulk rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/bulk",
+        "description": "14 Empty bulk rejected",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Delete second entry",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/{{secondEntryId}}",
+        "description": "15 Delete second entry"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Deleted entry not found",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/entries/{{secondEntryId}}",
+        "description": "16 Deleted entry not found"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Activate list",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/activate",
+        "description": "17 Activate list"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('ACTIVE',()=>pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Update active list rejected",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}",
+        "description": "18 Update active list rejected",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Should fail\",\n  \"priority\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Resolve product",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/prices/resolve",
+        "description": "19 Resolve product",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"currency\": \"{{currency}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('product price',()=>pm.expect(Number(pm.response.json().amount)).to.eql(320));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Resolve variant precedence",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/prices/resolve",
+        "description": "20 Resolve variant precedence",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"variantId\": \"{{variantId}}\",\n  \"currency\": \"{{currency}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('variant price',()=>pm.expect(Number(pm.response.json().amount)).to.eql(240));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Bulk resolve including missing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/prices/resolve/bulk",
+        "description": "21 Bulk resolve including missing",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"currency\": \"{{currency}}\"\n    },\n    {\n      \"productId\": \"{{productId}}\",\n      \"variantId\": \"{{variantId}}\",\n      \"currency\": \"{{currency}}\"\n    },\n    {\n      \"productId\": \"{{missingProductId}}\",\n      \"currency\": \"{{currency}}\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r=pm.response.json().results;pm.test('bulk statuses',()=>pm.expect(r.map(x=>x.status)).to.eql(['RESOLVED','RESOLVED','NOT_FOUND']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Archive list",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/archive",
+        "description": "22 Archive list"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('ARCHIVED',()=>pm.expect(pm.response.json().status).to.eql('ARCHIVED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Archived price not resolvable",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/prices/resolve",
+        "description": "23 Archived price not resolvable",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"currency\": \"{{currency}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Reactivation rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{priceListId}}/activate",
+        "description": "24 Reactivation rejected"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Create separate deletable draft",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists",
+        "description": "25 Create separate deletable draft",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"DEL-{{runCode}}\",\n  \"name\": \"Delete draft test\",\n  \"currency\": \"{{currency}}\",\n  \"priority\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('deletableId',pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Delete empty draft",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{deletableId}}",
+        "description": "26 Delete empty draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 Deleted draft not found",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenantId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/price-lists/{{deletableId}}",
+        "description": "27 Deleted draft not found"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "tenantId",
+      "value": ""
+    },
+    {
+      "key": "otherTenantId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "productId2",
+      "value": ""
+    },
+    {
+      "key": "variantId",
+      "value": ""
+    },
+    {
+      "key": "missingProductId",
+      "value": ""
+    },
+    {
+      "key": "runCode",
+      "value": ""
+    },
+    {
+      "key": "priceListId",
+      "value": ""
+    },
+    {
+      "key": "productEntryId",
+      "value": ""
+    },
+    {
+      "key": "variantEntryId",
+      "value": ""
+    },
+    {
+      "key": "secondEntryId",
+      "value": ""
+    },
+    {
+      "key": "deletableId",
+      "value": ""
+    },
+    {
+      "key": "currency",
+      "value": ""
+    }
+  ]
+}

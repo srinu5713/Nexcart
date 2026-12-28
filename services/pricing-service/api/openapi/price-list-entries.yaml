@@ -1,0 +1,325 @@
+openapi: 3.0.3
+
+info:
+  title: Nexcart Pricing - Price List Entries API
+  version: 1.0.0
+  description: Tenant-scoped Price List Entry management.
+
+servers:
+  - url: http://localhost:18082
+
+tags:
+  - name: PriceListEntries
+
+paths:
+
+  /api/v1/price-lists/{priceListId}/entries:
+
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/PriceListId'
+
+    post:
+      tags:
+        - PriceListEntries
+      operationId: createPriceListEntry
+      summary: Create Price List Entry
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePriceListEntryRequest'
+
+      responses:
+        '201':
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEntryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    get:
+      tags:
+        - PriceListEntries
+      operationId: listPriceListEntries
+      summary: List Price List Entries
+
+      parameters:
+        - name: productId
+          in: query
+          schema:
+            type: string
+            format: uuid
+
+        - name: variantId
+          in: query
+          schema:
+            type: string
+            format: uuid
+
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+
+      responses:
+        '200':
+          description: Entries retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEntryPage'
+
+  /api/v1/price-lists/{priceListId}/entries/{entryId}:
+
+    parameters:
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/PriceListId'
+      - $ref: '#/components/parameters/EntryId'
+
+    get:
+      tags:
+        - PriceListEntries
+      operationId: getPriceListEntry
+      summary: Get Price List Entry
+
+      responses:
+        '200':
+          description: Entry found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEntryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - PriceListEntries
+      operationId: updatePriceListEntry
+      summary: Update Price List Entry
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePriceListEntryRequest'
+
+      responses:
+        '200':
+          description: Entry updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEntryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags:
+        - PriceListEntries
+      operationId: deletePriceListEntry
+      summary: Delete Price List Entry
+
+      responses:
+        '204':
+          description: Entry deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+
+  parameters:
+
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    PriceListId:
+      name: priceListId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    EntryId:
+      name: entryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+
+    CreatePriceListEntryRequest:
+      type: object
+      required:
+        - productId
+        - amount
+      properties:
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/MoneyAmount'
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+
+    UpdatePriceListEntryRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          $ref: '#/components/schemas/MoneyAmount'
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+
+    MoneyAmount:
+      type: string
+      description: >
+        Non-negative decimal monetary amount.
+        Maximum six fractional digits.
+        Currency is inherited from the parent Price List.
+      pattern: '^(0|[1-9][0-9]{0,11})(\.[0-9]{1,6})?$'
+
+    PriceListEntryResponse:
+      type: object
+      required:
+        - id
+        - tenantId
+        - priceListId
+        - productId
+        - amount
+        - currency
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        priceListId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/MoneyAmount'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PriceListEntryPage:
+      type: object
+      required:
+        - content
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceListEntryResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+  responses:
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Business constraint violation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

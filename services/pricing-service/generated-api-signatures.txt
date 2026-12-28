@@ -1,0 +1,26 @@
+﻿
+===== PriceListEntriesApi.java =====
+
+public interface PriceListEntriesApi {
+    @Valid ResponseEntity<PriceListEntryResponse> createPriceListEntry(
+    ResponseEntity<Void> deletePriceListEntry(
+    @Valid ResponseEntity<PriceListEntryResponse> getPriceListEntry(
+    @Valid ResponseEntity<PriceListEntryPage> listPriceListEntries(
+    @Valid ResponseEntity<PriceListEntryResponse> updatePriceListEntry(
+
+===== PriceListsApi.java =====
+public interface PriceListsApi {
+    @Valid ResponseEntity<PriceListResponse> activatePriceList(
+    @Valid ResponseEntity<PriceListResponse> archivePriceList(
+    @Valid ResponseEntity<PriceListResponse> createPriceList(
+    ResponseEntity<Void> deletePriceList(
+    @Valid ResponseEntity<PriceListResponse> getPriceList(
+    @Valid ResponseEntity<PriceListPage> listPriceLists(
+    @Valid ResponseEntity<PriceListResponse> updatePriceList(
+
+===== PriceResolutionApi.java =====
+public interface PriceResolutionApi {
+    @Valid ResponseEntity<ResolvedPriceResponse> resolvePrice(
+    @Valid ResponseEntity<BulkResolvePriceResponse> resolvePricesBulk(
+
+

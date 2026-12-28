@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Pricing - Bulk Price List Entries API
+  version: 1.0.0
+  description: Tenant-scoped atomic bulk creation and updates for draft Price Lists.
+servers:
+  - url: http://localhost:18082
+tags:
+  - name: BulkPriceListEntries
+paths:
+  /api/v1/price-lists/{priceListId}/entries/bulk:
+    post:
+      tags: [BulkPriceListEntries]
+      operationId: createPriceListEntriesBulk
+      summary: Create multiple entries atomically in a draft Price List
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/PriceListId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkCreateEntriesRequest'
+      responses:
+        '201':
+          description: All entries created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEntriesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    put:
+      tags: [BulkPriceListEntries]
+      operationId: updatePriceListEntriesBulk
+      summary: Update multiple existing entries atomically in a draft Price List
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/PriceListId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkUpdateEntriesRequest'
+      responses:
+        '200':
+          description: All entries updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEntriesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      schema: {type: string, format: uuid}
+    PriceListId:
+      name: priceListId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  schemas:
+    MoneyAmount:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,11})(\.[0-9]{1,6})?$'
+    CreateEntryItem:
+      type: object
+      required: [productId, amount]
+      properties:
+        productId: {type: string, format: uuid}
+        variantId: {type: string, format: uuid}
+        amount: {$ref: '#/components/schemas/MoneyAmount'}
+        validFrom: {type: string, format: date-time}
+        validTo: {type: string, format: date-time}
+    UpdateEntryItem:
+      type: object
+      required: [entryId, amount]
+      properties:
+        entryId: {type: string, format: uuid}
+        amount: {$ref: '#/components/schemas/MoneyAmount'}
+        validFrom: {type: string, format: date-time}
+        validTo: {type: string, format: date-time}
+    BulkCreateEntriesRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {$ref: '#/components/schemas/CreateEntryItem'}
+    BulkUpdateEntriesRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {$ref: '#/components/schemas/UpdateEntryItem'}
+    EntryResult:
+      type: object
+      required: [id, priceListId, productId, amount, currency]
+      properties:
+        id: {type: string, format: uuid}
+        priceListId: {type: string, format: uuid}
+        productId: {type: string, format: uuid}
+        variantId: {type: string, format: uuid}
+        amount: {$ref: '#/components/schemas/MoneyAmount'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        validFrom: {type: string, format: date-time}
+        validTo: {type: string, format: date-time}
+    BulkEntriesResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/EntryResult'}
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    NotFound:
+      description: Price List or entry not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Conflict:
+      description: Lifecycle or overlap conflict; transaction rolled back
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}

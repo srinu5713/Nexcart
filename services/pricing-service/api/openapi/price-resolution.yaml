@@ -1,0 +1,236 @@
+openapi: 3.0.3
+
+info:
+  title: Nexcart Pricing - Price Resolution API
+  version: 1.0.0
+  description: >
+    Resolve applicable base prices for Catalog products
+    and variants within a tenant.
+
+servers:
+  - url: http://localhost:18082
+
+tags:
+  - name: PriceResolution
+
+paths:
+
+  /api/v1/prices/resolve:
+
+    post:
+      tags:
+        - PriceResolution
+      operationId: resolvePrice
+      summary: Resolve an applicable base price
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolvePriceRequest'
+
+      responses:
+        '200':
+          description: Applicable price resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvedPriceResponse'
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/prices/resolve/bulk:
+
+    post:
+      tags:
+        - PriceResolution
+      operationId: resolvePricesBulk
+      summary: Resolve multiple base prices
+
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkResolvePriceRequest'
+
+      responses:
+        '200':
+          description: Bulk resolution completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResolvePriceResponse'
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+
+  parameters:
+
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+
+    ResolvePriceRequest:
+      type: object
+      required:
+        - productId
+        - currency
+      properties:
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        effectiveAt:
+          type: string
+          format: date-time
+          description: >
+            Resolution instant. If omitted, the server uses
+            its current UTC instant.
+
+    ResolvedPriceResponse:
+      type: object
+      required:
+        - productId
+        - currency
+        - amount
+        - priceListId
+        - priceListEntryId
+        - resolvedAt
+      properties:
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        amount:
+          $ref: '#/components/schemas/MoneyAmount'
+        priceListId:
+          type: string
+          format: uuid
+        priceListEntryId:
+          type: string
+          format: uuid
+        priceListCode:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+
+    MoneyAmount:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,11})(\.[0-9]{1,6})?$'
+      description: Non-negative decimal monetary amount.
+
+    BulkResolvePriceRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ResolvePriceRequest'
+
+    BulkResolvePriceResponse:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkPriceResult'
+
+    BulkPriceResult:
+      type: object
+      required:
+        - productId
+        - status
+      properties:
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - RESOLVED
+            - NOT_FOUND
+            - CONFLICT
+        price:
+          $ref: '#/components/schemas/ResolvedPriceResponse'
+        error:
+          $ref: '#/components/schemas/ErrorResponse'
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+  responses:
+
+    BadRequest:
+      description: Invalid resolution request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: No applicable price found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Ambiguous price resolution
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
