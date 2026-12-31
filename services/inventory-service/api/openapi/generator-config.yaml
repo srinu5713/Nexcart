@@ -1,0 +1,27 @@
+generatorName: spring
+
+inputSpec: api/openapi/inventory-api.yaml
+
+outputDir: target/generated-sources/openapi
+
+apiPackage: com.nexcart.inventory_service.generated.api
+
+modelPackage: com.nexcart.inventory_service.generated.model
+
+invokerPackage: com.nexcart.inventory_service.generated
+
+additionalProperties:
+
+  interfaceOnly: true
+
+  useSpringBoot3: true
+
+  useTags: true
+
+  skipDefaultInterface: true
+
+  dateLibrary: java8
+
+  hideGenerationTimestamp: true
+
+  openApiNullable: false

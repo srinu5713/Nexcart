@@ -80,6 +80,18 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <!-- TEMPORARY: this API has NO authentication while this exclusion exists.
+               infrastructure/security needs the Spring Security OAuth2 dependencies, which this POM does not have yet.
+               Remove the exclusion in the same change that adds them (see scripts/01-install-security.ps1). -->
+          <excludes>
+            <exclude>com/nexcart/pricing_service/infrastructure/security/**</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+      <plugin>
         <groupId>org.openapitools</groupId>
         <artifactId>openapi-generator-maven-plugin</artifactId>
         <version>${openapi.generator.version}</version>

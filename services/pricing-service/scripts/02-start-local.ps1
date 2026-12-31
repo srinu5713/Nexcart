@@ -14,5 +14,5 @@ if (-not (Test-Path 'infra/compose.yaml')) { throw 'Expected infra/compose.yaml 
 docker compose --env-file .env -f infra/compose.yaml up -d
 if ($LASTEXITCODE -ne 0) { throw 'Docker Compose startup failed.' }
 Write-Host 'Starting Pricing Service in foreground. Inspect Flyway and Hibernate logs.'
-& mvn spring-boot:run -DskipTests
+& mvn spring-boot:run "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC" -DskipTests
 if ($LASTEXITCODE -ne 0) { throw 'Spring Boot startup failed.' }
