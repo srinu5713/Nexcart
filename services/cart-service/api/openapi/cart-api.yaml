@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Cart API
+  version: 0.1.0
+  description: Shopping carts of marketplace offers. Every response checks offers, sellers, variants and stock
+    again. Nothing is reserved, so Order must check once more at checkout. The cart ID is a secret; whoever
+    knows it can use the cart until customer login exists.
+servers:
+- url: http://localhost:18086
+paths:
+  /api/v1/carts:
+    post:
+      tags: [Carts]
+      operationId: createCart
+      description: Create an empty cart. A cart has one currency.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCartRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/carts/{cartId}:
+    get:
+      tags: [Carts]
+      operationId: getCart
+      description: Read the cart with current prices and problems. Works even when other services do not answer;
+        the affected items are then UNVERIFIED.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/CartId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Carts]
+      operationId: deleteCart
+      description: Delete the cart and its items. Repeating it is harmless.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/CartId'
+      responses:
+        '204':
+          description: Deleted, or already gone
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/carts/{cartId}/items/{offerId}:
+    put:
+      tags: [Carts]
+      operationId: setCartItem
+      description: Set the quantity of an offer, adding it if needed. This is the total, not an increment, so
+        repeating it is harmless. It also accepts the current price of the offer.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/CartId'
+      - $ref: '#/components/parameters/OfferId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCartItemRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags: [Carts]
+      operationId: removeCartItem
+      description: Remove an offer from the cart. Repeating it is harmless.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/CartId'
+      - $ref: '#/components/parameters/OfferId'
+      responses:
+        '204':
+          description: Removed, or not in the cart
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    Tenant:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: Local development only; not trusted authentication.
+      schema:
+        type: string
+        format: uuid
+    CartId:
+      name: cartId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Cart not found in this tenant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unprocessable:
+      description: The offer cannot go into this cart, or the cart is full
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unavailable:
+      description: Offer gave no answer. Nothing was changed; try again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message, timestamp]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    CreateCartRequest:
+      type: object
+      required: [currency]
+      properties:
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: ISO 4217 code.
+    SetCartItemRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+    CartItemIssue:
+      type: string
+      description: |
+        NOT_FOR_SALE: cannot be bought now; remove it.
+        PRICE_CHANGED: differs from priceWhenAdded; set the item again to accept it.
+        INSUFFICIENT_STOCK: only availableQuantity can be bought.
+        UNVERIFIED: a service gave no answer; try again shortly.
+      enum: [NOT_FOR_SALE, PRICE_CHANGED, INSUFFICIENT_STOCK, UNVERIFIED]
+    CartItem:
+      type: object
+      required: [offerId, quantity, priceWhenAdded, issues]
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        sellerId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        priceWhenAdded:
+          type: string
+        unitPrice:
+          type: string
+          description: Current price. Missing when it is unknown or the item is not for sale.
+        lineTotal:
+          type: string
+        availableQuantity:
+          type: integer
+          description: How many of the requested quantity are in stock. Only given with INSUFFICIENT_STOCK.
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItemIssue'
+    Cart:
+      type: object
+      required: [id, currency, items, subtotal, readyForCheckout, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        currency:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        subtotal:
+          type: string
+          description: Sum of the line totals that are known.
+        readyForCheckout:
+          type: boolean
+          description: True when the cart has items and none has an issue.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

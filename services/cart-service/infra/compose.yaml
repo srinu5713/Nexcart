@@ -1,0 +1,29 @@
+name: nexcart-cart
+
+services:
+  cart-postgres:
+    image: postgres:17
+
+    container_name: nexcart-cart-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${CART_DB_NAME:?Database name required}
+      POSTGRES_USER: ${CART_DB_USER:?Database user required}
+      POSTGRES_PASSWORD: ${CART_DB_PASSWORD:?Database password required}
+
+    ports:
+      - "127.0.0.1:${CART_DB_PORT:-15437}:5432"
+
+    volumes:
+      - cart_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  cart_postgres_data:

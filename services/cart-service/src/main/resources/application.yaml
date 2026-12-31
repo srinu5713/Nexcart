@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: cart-service
+
+  datasource:
+    url: jdbc:postgresql://${CART_DB_HOST:localhost}:${CART_DB_PORT:15437}/${CART_DB_NAME:nexcart_cart}
+    username: ${CART_DB_USER:nexcart_cart_user}
+    password: ${CART_DB_PASSWORD}
+
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      # Refuse a quantity of 1.5 instead of silently using 1.
+      accept-float-as-int: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${CART_SERVER_PORT:18086}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Carts
+        url: /openapi/cart-api.yaml
+
+nexcart:
+  # Short timeouts: a shopper is waiting, and a cart is still shown when a service does not answer.
+  clients:
+    connect-timeout: 500ms
+    read-timeout: 1s
+    # Calls to one service at the same time. More wait up to connect-timeout, then count as no answer.
+    max-parallel-calls: 64
+    catalog-url: ${CATALOG_BASE_URL:http://127.0.0.1:18081}
+    inventory-url: ${INVENTORY_BASE_URL:http://127.0.0.1:18083}
+    seller-url: ${SELLER_BASE_URL:http://127.0.0.1:18084}
+    offer-url: ${OFFER_BASE_URL:http://127.0.0.1:18085}
+  # Carts nobody has changed for this long are deleted.
+  cart-retention: 30d
