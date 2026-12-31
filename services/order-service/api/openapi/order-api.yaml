@@ -1,0 +1,259 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Order API
+  version: 0.1.0
+  description: Turns a cart into an order with reserved stock, and completes it once it is paid. The order ID is
+    a secret; whoever knows it can use the order until login exists.
+servers:
+- url: http://localhost:18087
+paths:
+  /api/v1/orders:
+    post:
+      tags: [Orders]
+      operationId: placeOrder
+      description: Order everything in a cart and reserve the stock. A cart has at most one order that is not
+        cancelled, so repeating the request returns the same order instead of a second one.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: A new order, waiting for payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '200':
+          description: The order that this cart already has
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/orders/{orderId}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/orders/{orderId}/cancel:
+    post:
+      tags: [Orders]
+      operationId: cancelOrder
+      description: Cancel an order that is not paid and release its stock. Repeating it is harmless.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/orders/{orderId}/confirm:
+    post:
+      tags: [Orders]
+      operationId: confirmOrder
+      description: Only for the Payment service, after the money was received. Takes the reserved stock. Repeating
+        it with the same payment is harmless. After a 409 the payment must be refunded.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmOrderRequest'
+      responses:
+        '200':
+          description: The payment is recorded. Status CONFIRMING means Order finishes the rest by itself.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    Tenant:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: Local development only; not trusted authentication.
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Order not found in this tenant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: Not possible in the current state of the order
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unprocessable:
+      description: The cart is missing, not ready for checkout, or out of stock
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unavailable:
+      description: Cart or Inventory gave no answer. Repeat the same request; it continues where it stopped.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message, timestamp]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    PlaceOrderRequest:
+      type: object
+      required: [cartId, expectedItemsTotal]
+      properties:
+        cartId:
+          type: string
+          format: uuid
+        expectedItemsTotal:
+          type: string
+          pattern: '^\d{1,18}(\.\d{1,6})?$'
+          description: The subtotal the shopper saw and agreed to. The order is refused if it is different now.
+    ConfirmOrderRequest:
+      type: object
+      required: [paymentReference]
+      properties:
+        paymentReference:
+          type: string
+          pattern: '^[A-Za-z0-9._:-]{1,128}$'
+          description: Identifies the payment. One payment can confirm only one order.
+    OrderStatus:
+      type: string
+      description: |
+        PENDING: stock is being reserved.
+        AWAITING_PAYMENT: stock is reserved until payUntil.
+        CONFIRMING: paid; the stock is being taken.
+        CONFIRMED: paid and the stock is taken.
+        REVIEW_REQUIRED: paid, but some reserved stock was lost. A person must refund or replace it.
+        CANCELLED: not paid; see cancelReason.
+      enum: [PENDING, AWAITING_PAYMENT, CONFIRMING, CONFIRMED, REVIEW_REQUIRED, CANCELLED]
+    CancelReason:
+      type: string
+      enum: [REQUESTED, OUT_OF_STOCK, NOT_PAID]
+    OrderItem:
+      type: object
+      required: [offerId, sellerId, productId, variantId, quantity, unitPrice, lineTotal]
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        sellerId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        unitPrice:
+          type: string
+        lineTotal:
+          type: string
+    Order:
+      type: object
+      required: [id, cartId, status, currency, items, itemsTotal, payUntil, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        cartId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        cancelReason:
+          $ref: '#/components/schemas/CancelReason'
+        currency:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        itemsTotal:
+          type: string
+          description: Sum of the items. Shipping, tax and discounts do not exist yet.
+        payUntil:
+          type: string
+          format: date-time
+        paymentReference:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

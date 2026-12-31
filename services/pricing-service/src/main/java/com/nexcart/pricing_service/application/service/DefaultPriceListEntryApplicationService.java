@@ -29,13 +29,21 @@ public class DefaultPriceListEntryApplicationService implements PriceListEntryAp
         return lists.findByTenantIdAndId(tenant, listId)
             .orElseThrow(() -> new ResourceNotFoundException("Price List not found"));
     }
+    /** Locks the parent so it cannot leave DRAFT before this entry change commits. */
+    private PriceList lockedDraftParent(UUID tenant, UUID listId) {
+        PriceList list = lists.findByTenantIdAndIdForShare(tenant, listId)
+            .orElseThrow(() -> new ResourceNotFoundException("Price List not found"));
+        list.requireDraft();
+        return list;
+    }
+
     private PriceListEntry require(UUID tenant, UUID listId, UUID entryId) {
         return entries.findByTenantIdAndPriceListIdAndId(tenant, listId, entryId)
             .orElseThrow(() -> new ResourceNotFoundException("Price List Entry not found"));
     }
     @Override @Transactional
     public PriceListEntry create(CreatePriceListEntryCommand c) {
-        PriceList list = parent(c.tenantId(), c.priceListId()); list.requireDraft();
+        PriceList list = lockedDraftParent(c.tenantId(), c.priceListId());
         Money money = new Money(c.amount(), list.currency());
         PriceEntryOverlapPolicy.rejectOverlap(
             entries.findByTenantIdAndPriceListIdAndProductId(c.tenantId(), c.priceListId(), c.target().productId()),
@@ -45,7 +53,7 @@ public class DefaultPriceListEntryApplicationService implements PriceListEntryAp
     }
     @Override @Transactional
     public PriceListEntry update(UpdatePriceListEntryCommand c) {
-        PriceList list = parent(c.tenantId(), c.priceListId()); list.requireDraft();
+        PriceList list = lockedDraftParent(c.tenantId(), c.priceListId());
         PriceListEntry existing = require(c.tenantId(), c.priceListId(), c.entryId());
         PriceEntryOverlapPolicy.rejectOverlap(
             entries.findByTenantIdAndPriceListIdAndProductId(c.tenantId(), c.priceListId(), existing.target().productId()),
@@ -65,7 +73,7 @@ public class DefaultPriceListEntryApplicationService implements PriceListEntryAp
     }
     @Override @Transactional
     public void delete(DeletePriceListEntryCommand c) {
-        parent(c.tenantId(), c.priceListId()).requireDraft();
+        lockedDraftParent(c.tenantId(), c.priceListId());
         require(c.tenantId(), c.priceListId(), c.entryId());
         entries.deleteByTenantIdAndPriceListIdAndId(c.tenantId(), c.priceListId(), c.entryId());
     }

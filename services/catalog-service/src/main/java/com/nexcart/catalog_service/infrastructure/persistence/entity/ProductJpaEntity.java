@@ -55,6 +55,11 @@ public class ProductJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Null means "not yet persisted", so Spring Data inserts instead of merging. */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     protected ProductJpaEntity() {
     }
 
@@ -70,7 +75,8 @@ public class ProductJpaEntity {
             Map<String, Object> attributes,
             ProductStatus status,
             Instant createdAt,
-            Instant updatedAt
+            Instant updatedAt,
+            Long version
     ) {
         this.id = id;
         this.tenantId = tenantId;
@@ -84,6 +90,7 @@ public class ProductJpaEntity {
         this.status = status;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+        this.version = version;
     }
 
     public UUID getId() {
@@ -132,5 +139,9 @@ public class ProductJpaEntity {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 }

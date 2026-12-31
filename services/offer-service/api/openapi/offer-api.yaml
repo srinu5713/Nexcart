@@ -1,0 +1,409 @@
+openapi: 3.0.3
+info:
+  title: Nexcart Offer API
+  version: 0.1.0
+  description: Marketplace listings. An offer is one seller's price for one Catalog variant in one condition.
+    Changes to an existing offer need If-Match with the ETag last read. The seller is checked when an offer is
+    created and published, not afterwards, so Cart and Order must check that the seller is still ACTIVE.
+servers:
+- url: http://localhost:18085
+paths:
+  /api/v1/offers:
+    post:
+      tags: [Offers]
+      operationId: createOffer
+      description: Create a DRAFT offer. Needs an ACTIVE seller and an existing variant.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOfferRequest'
+      responses:
+        '201':
+          description: Success
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      tags: [Offers]
+      operationId: listOffers
+      description: Newest first. All filters are optional.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/SellerFilter'
+      - $ref: '#/components/parameters/VariantFilter'
+      - $ref: '#/components/parameters/StatusFilter'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/offers/{offerId}:
+    get:
+      tags: [Offers]
+      operationId: getOffer
+      description: Read one offer.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Offers]
+      operationId: updateOffer
+      description: Omitted fields stay unchanged; an empty sellerSku clears it. A published price changes at once.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OfferId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOfferRequest'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /api/v1/offers/{offerId}/publish:
+    post:
+      tags: [Offers]
+      operationId: publishOffer
+      description: DRAFT or PAUSED to PUBLISHED. Needs an ACTIVE seller, product and variant.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OfferId'
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/offers/{offerId}/pause:
+    post:
+      tags: [Offers]
+      operationId: pauseOffer
+      description: PUBLISHED to PAUSED.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OfferId'
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /api/v1/offers/{offerId}/archive:
+    post:
+      tags: [Offers]
+      operationId: archiveOffer
+      description: Any status except ARCHIVED to ARCHIVED. Final.
+      parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/OfferId'
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+components:
+  headers:
+    ETag:
+      description: Version of the offer; send it back as If-Match.
+      schema:
+        type: string
+  parameters:
+    Tenant:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: Local development only; not trusted authentication.
+      schema:
+        type: string
+        format: uuid
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read, including the quotes, for example "3".
+      schema:
+        type: string
+    SellerFilter:
+      name: sellerId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    VariantFilter:
+      name: variantId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    StatusFilter:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/OfferStatus'
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Not found in this tenant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: Not possible in the current state, or an open offer already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    PreconditionFailed:
+      description: The offer changed since it was read
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unprocessable:
+      description: The seller or the variant cannot be offered
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    PreconditionRequired:
+      description: If-Match is missing
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unavailable:
+      description: Seller or Catalog gave no answer. Nothing was changed; try again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message, timestamp]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    OfferStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, PAUSED, ARCHIVED]
+    OfferCondition:
+      type: string
+      enum: [NEW, REFURBISHED, USED]
+    Price:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,11})([.][0-9]{1,6})?$'
+          description: Above zero, with no more decimals than the currency has, for example "499.50".
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: ISO 4217 code.
+    CreateOfferRequest:
+      type: object
+      required: [sellerId, productId, variantId, condition, price]
+      properties:
+        sellerId: &uuid
+          type: string
+          format: uuid
+        productId: *uuid
+        variantId: *uuid
+        condition:
+          $ref: '#/components/schemas/OfferCondition'
+        price:
+          $ref: '#/components/schemas/Price'
+        sellerSku: &sku
+          type: string
+          maxLength: 100
+          description: The seller's own reference.
+    UpdateOfferRequest:
+      type: object
+      minProperties: 1
+      properties:
+        price:
+          $ref: '#/components/schemas/Price'
+        sellerSku: *sku
+    Offer:
+      type: object
+      required: [id, sellerId, productId, variantId, condition, price, status, version, createdAt, updatedAt]
+      properties:
+        id: *uuid
+        sellerId: *uuid
+        productId: *uuid
+        variantId: *uuid
+        condition:
+          $ref: '#/components/schemas/OfferCondition'
+        price:
+          $ref: '#/components/schemas/Price'
+        sellerSku:
+          type: string
+        status:
+          $ref: '#/components/schemas/OfferStatus'
+        version:
+          type: integer
+          format: int64
+        createdAt: &time
+          type: string
+          format: date-time
+        updatedAt: *time
+    OfferPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64

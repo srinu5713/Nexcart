@@ -7,6 +7,8 @@ import com.nexcart.catalog_service.infrastructure.persistence.mapper.ProductPers
 import com.nexcart.catalog_service.infrastructure.persistence.repository.ProductJpaRepository;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +33,7 @@ public class ProductRepositoryAdapter implements ProductRepository {
     public Product save(Product product) {
 
         return mapper.toDomain(
-                jpaRepository.save(
+                jpaRepository.saveAndFlush(
                         mapper.toEntity(product)
                 )
         );
@@ -45,6 +47,17 @@ public class ProductRepositoryAdapter implements ProductRepository {
 
         return jpaRepository
                 .findByTenantIdAndId(tenantId, productId)
+                .map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Product> findByIdForShare(
+            UUID tenantId,
+            UUID productId
+    ) {
+        return jpaRepository
+                .findWithShareLockByTenantIdAndId(tenantId, productId)
                 .map(mapper::toDomain);
     }
 

@@ -123,6 +123,10 @@ public class ProductAttributeNormalizer {
                 }
 
                 case DATE -> {
+                    // Values merged from an already normalized set arrive as LocalDate.
+                    if (value instanceof LocalDate date) {
+                        yield date;
+                    }
 
                     if (!(value instanceof String text)) {
                         throw new IllegalArgumentException();
@@ -132,7 +136,7 @@ public class ProductAttributeNormalizer {
                 }
             };
 
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | ArithmeticException exception) {
 
             throw new AttributeValidationException(
                     "Invalid value for attribute type: "

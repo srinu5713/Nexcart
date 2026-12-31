@@ -1,6 +1,7 @@
 package com.nexcart.catalog_service.infrastructure.persistence.adapter;
 
 import com.nexcart.catalog_service.domain.classification.Category;
+import com.nexcart.catalog_service.domain.exception.ResourceNotFoundException;
 import com.nexcart.catalog_service.domain.repository.CategoryRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -35,7 +36,7 @@ public class CategoryRepositoryAdapter implements CategoryRepository {
     public void replaceProductCategories(UUID tenantId, UUID productId, List<UUID> categoryIds) {
         // Lock parent to serialize replacements; FK ensures parent exists in same tenant.
         var parent=jdbc.query("SELECT id FROM products WHERE tenant_id=? AND id=? FOR UPDATE",(rs,row)->(UUID)rs.getObject(1),tenantId,productId);
-        if(parent.isEmpty()) throw new NoSuchElementException("Product not found in tenant");
+        if(parent.isEmpty()) throw new ResourceNotFoundException("Product not found in tenant");
         jdbc.update("DELETE FROM product_categories WHERE tenant_id=? AND product_id=?",tenantId,productId);
         for(UUID categoryId:categoryIds) jdbc.update("INSERT INTO product_categories(tenant_id,product_id,category_id) VALUES(?,?,?)",tenantId,productId,categoryId);
     }

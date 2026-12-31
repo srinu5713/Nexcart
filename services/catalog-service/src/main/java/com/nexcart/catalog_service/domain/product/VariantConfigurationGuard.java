@@ -5,6 +5,8 @@ import com.nexcart.catalog_service.domain.attribute.AttributeScope;
 import com.nexcart.catalog_service.domain.attribute.AttributeSet;
 import com.nexcart.catalog_service.domain.attribute.AttributeValue;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,9 +81,8 @@ public final class VariantConfigurationGuard {
                     configuration(existing, definingCodes);
 
             if (candidateConfiguration.equals(existingConfiguration)) {
-                throw new IllegalArgumentException(
-                        "Duplicate variant configuration for product: "
-                                + candidate.productId()
+                throw new DuplicateVariantConfigurationException(
+                        candidate.productId()
                 );
             }
         }
@@ -102,11 +103,28 @@ public final class VariantConfigurationGuard {
             if (definingCodes.contains(attribute.code())) {
                 configuration.put(
                         attribute.code(),
-                        attribute.value()
+                        comparable(attribute.value())
                 );
             }
         }
 
         return Map.copyOf(configuration);
+    }
+
+    /**
+     * Stored values come back from JSON with different Java types than freshly normalized ones
+     * (1.5 as Double, dates as String), so both sides are reduced to one comparable form.
+     */
+    private static Object comparable(Object value) {
+
+        if (value instanceof Number number) {
+            return new BigDecimal(number.toString()).stripTrailingZeros();
+        }
+
+        if (value instanceof LocalDate date) {
+            return date.toString();
+        }
+
+        return value;
     }
 }

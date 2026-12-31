@@ -55,7 +55,7 @@ Write-Host "Environment loaded successfully." -ForegroundColor Green
 
 Write-Host "Starting Nexcart Catalog Service..." -ForegroundColor Cyan
 
-mvn spring-boot:run "-Dspring-boot.run.profiles=local" -DskipTests
+mvn spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC" -DskipTests
 
 if ($LASTEXITCODE -ne 0) {
     throw "Catalog Service startup command failed."

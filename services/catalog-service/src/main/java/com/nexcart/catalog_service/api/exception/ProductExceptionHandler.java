@@ -1,6 +1,11 @@
 package com.nexcart.catalog_service.api.exception;
 
+import com.nexcart.catalog_service.application.exception.AttributeSetConflictException;
 import com.nexcart.catalog_service.domain.attribute.AttributeValidationException;
+import com.nexcart.catalog_service.domain.exception.ResourceNotFoundException;
+import com.nexcart.catalog_service.domain.product.DuplicateVariantConfigurationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -70,6 +75,62 @@ public class ProductExceptionHandler {
                 HttpStatus.CONFLICT,
                 "INVALID_PRODUCT_STATE",
                 exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(
+            ResourceNotFoundException exception
+    ) {
+        return error(
+                HttpStatus.NOT_FOUND,
+                "RESOURCE_NOT_FOUND",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(DuplicateVariantConfigurationException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateVariant(
+            DuplicateVariantConfigurationException exception
+    ) {
+        return error(
+                HttpStatus.CONFLICT,
+                "DUPLICATE_VARIANT_CONFIGURATION",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(AttributeSetConflictException.class)
+    public ResponseEntity<ErrorResponse> handleAttributeSetConflict(
+            AttributeSetConflictException exception
+    ) {
+        return error(
+                HttpStatus.CONFLICT,
+                "ATTRIBUTE_SET_CONFLICT",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrentModification(
+            OptimisticLockingFailureException exception
+    ) {
+        return error(
+                HttpStatus.CONFLICT,
+                "CONCURRENT_MODIFICATION",
+                "The resource was changed by another request. Reload it and try again."
+        );
+    }
+
+    /** Last line of defence for races the application checks cannot see. Never exposes SQL. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException exception
+    ) {
+        return error(
+                HttpStatus.CONFLICT,
+                "DATA_CONSTRAINT_VIOLATION",
+                "The request conflicts with existing data"
         );
     }
 

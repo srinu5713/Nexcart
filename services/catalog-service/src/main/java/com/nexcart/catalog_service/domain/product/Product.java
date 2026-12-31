@@ -12,8 +12,8 @@ import java.util.UUID;
 
 public record Product(UUID id, UUID tenantId, UUID attributeSetId, String name, String slug, String shortDescription,
                       String description, UUID brandId, List<AttributeValue> attributes, ProductStatus status,
-                      Instant createdAt, Instant updatedAt
-
+                      Instant createdAt, Instant updatedAt,
+                      /* Optimistic lock version; null until first persisted. */ Long version
 ) {
 
     public Product {
@@ -86,7 +86,7 @@ public record Product(UUID id, UUID tenantId, UUID attributeSetId, String name, 
 
         Instant now = Instant.now();
 
-        return new Product(UUID.randomUUID(), tenantId, attributeSet.id(), name, slug, shortDescription, description, brandId, attributes, ProductStatus.DRAFT, now, now);
+        return new Product(UUID.randomUUID(), tenantId, attributeSet.id(), name, slug, shortDescription, description, brandId, attributes, ProductStatus.DRAFT, now, now, null);
     }
 
     public Product updateAttributes(
@@ -105,7 +105,7 @@ public record Product(UUID id, UUID tenantId, UUID attributeSetId, String name, 
 
         AttributeValidator.validate(attributeSet, AttributeScope.PRODUCT, newAttributes);
 
-        return new Product(id, tenantId, attributeSetId, name, slug, shortDescription, description, brandId, newAttributes, status, createdAt, Instant.now());
+        return new Product(id, tenantId, attributeSetId, name, slug, shortDescription, description, brandId, newAttributes, status, createdAt, Instant.now(), version);
     }
 
     public Product updateDetails(String newName, String newSlug, String newShortDescription, String newDescription, UUID newBrandId) {
@@ -126,7 +126,7 @@ public record Product(UUID id, UUID tenantId, UUID attributeSetId, String name, 
 
                 newBrandId != null ? newBrandId : brandId,
 
-                attributes, status, createdAt, Instant.now());
+                attributes, status, createdAt, Instant.now(), version);
     }
 
     public Product activate() {
@@ -169,6 +169,6 @@ public record Product(UUID id, UUID tenantId, UUID attributeSetId, String name, 
 
     private Product withStatus(ProductStatus newStatus) {
 
-        return new Product(id, tenantId, attributeSetId, name, slug, shortDescription, description, brandId, attributes, newStatus, createdAt, Instant.now());
+        return new Product(id, tenantId, attributeSetId, name, slug, shortDescription, description, brandId, attributes, newStatus, createdAt, Instant.now(), version);
     }
 }

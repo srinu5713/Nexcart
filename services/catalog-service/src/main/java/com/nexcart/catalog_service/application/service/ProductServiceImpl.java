@@ -8,6 +8,7 @@ import com.nexcart.catalog_service.domain.attribute.AttributeSet;
 import com.nexcart.catalog_service.domain.attribute.AttributeValue;
 import com.nexcart.catalog_service.domain.product.Product;
 import com.nexcart.catalog_service.domain.repository.AttributeSetRepository;
+import com.nexcart.catalog_service.domain.repository.BrandRepository;
 import com.nexcart.catalog_service.domain.repository.ProductRepository;
 import com.nexcart.catalog_service.domain.product.ProductStatus;
 import com.nexcart.catalog_service.domain.attribute.AttributeValidationException;
@@ -29,11 +30,19 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final AttributeSetRepository attributeSetRepository;
     private final ProductAttributeNormalizer attributeNormalizer;
+    private final BrandRepository brandRepository;
 
-    public ProductServiceImpl(ProductRepository productRepository, AttributeSetRepository attributeSetRepository, ProductAttributeNormalizer attributeNormalizer) {
+    public ProductServiceImpl(ProductRepository productRepository, AttributeSetRepository attributeSetRepository, ProductAttributeNormalizer attributeNormalizer, BrandRepository brandRepository) {
         this.productRepository = productRepository;
         this.attributeSetRepository = attributeSetRepository;
         this.attributeNormalizer = attributeNormalizer;
+        this.brandRepository = brandRepository;
+    }
+
+    private void requireBrand(UUID tenantId, UUID brandId) {
+        if (brandId != null && brandRepository.findById(tenantId, brandId).isEmpty()) {
+            throw new IllegalArgumentException("Brand not found");
+        }
     }
 
     @Override
@@ -53,6 +62,8 @@ public class ProductServiceImpl implements ProductService {
         }
 
         List<AttributeValue> attributes = attributeNormalizer.normalize(attributeSet, AttributeScope.PRODUCT, command.attributes());
+
+        requireBrand(command.tenantId(), command.brandId());
 
         Product product = Product.createDraft(command.tenantId(), command.name(), slug, command.shortDescription(), command.description(), command.brandId(), attributeSet, attributes);
 
@@ -104,6 +115,8 @@ public class ProductServiceImpl implements ProductService {
                 throw new IllegalStateException("Product slug already exists");
             }
         }
+
+        requireBrand(command.tenantId(), command.brandId());
 
         Product updated = existing.updateDetails(command.name(), newSlug, command.shortDescription(), command.description(), command.brandId());
 

@@ -1,0 +1,3 @@
+# Local development only: the API needs no login in this profile, so accept connections from this PC only.
+server:
+  address: 127.0.0.1
