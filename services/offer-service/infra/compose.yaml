@@ -1,0 +1,29 @@
+name: nexcart-offer
+
+services:
+  offer-postgres:
+    image: postgres:17
+
+    container_name: nexcart-offer-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${OFFER_DB_NAME:?Database name required}
+      POSTGRES_USER: ${OFFER_DB_USER:?Database user required}
+      POSTGRES_PASSWORD: ${OFFER_DB_PASSWORD:?Database password required}
+
+    ports:
+      - "127.0.0.1:${OFFER_DB_PORT:-15436}:5432"
+
+    volumes:
+      - offer_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  offer_postgres_data:
