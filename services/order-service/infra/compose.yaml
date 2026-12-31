@@ -1,0 +1,29 @@
+name: nexcart-order
+
+services:
+  order-postgres:
+    image: postgres:17
+
+    container_name: nexcart-order-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${ORDER_DB_NAME:?Database name required}
+      POSTGRES_USER: ${ORDER_DB_USER:?Database user required}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:?Database password required}
+
+    ports:
+      - "127.0.0.1:${ORDER_DB_PORT:-15438}:5432"
+
+    volumes:
+      - order_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  order_postgres_data:
