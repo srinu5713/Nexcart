@@ -1,5 +1,8 @@
 package com.nexcart.inventory_service.domain.model;
 
+import com.nexcart.inventory_service.domain.exception.BusinessRuleException;
+import com.nexcart.inventory_service.domain.exception.StateConflictException;
+
 import com.nexcart.inventory_service.domain.enums.ReservationStatus;
 import com.nexcart.inventory_service.domain.exception.InventoryDomainException;
 
@@ -15,7 +18,8 @@ public class StockReservation {
     private final String skuId;
     private final long quantity;
     private final Instant expiresAt;
-
+    private final String orderReference;
+    private final Instant createdAt;
     private ReservationStatus status;
 
     public StockReservation(
@@ -25,7 +29,9 @@ public class StockReservation {
             String skuId,
             long quantity,
             Instant expiresAt,
-            ReservationStatus status
+            ReservationStatus status,
+            String orderReference,
+            Instant createdAt
     ) {
         this.id = Objects.requireNonNull(id);
         this.tenantId = requireText(tenantId);
@@ -41,6 +47,8 @@ public class StockReservation {
         }
 
         this.quantity = quantity;
+        this.orderReference = orderReference;
+        this.createdAt = Objects.requireNonNull(createdAt);
     }
 
     public static StockReservation create(
@@ -49,12 +57,13 @@ public class StockReservation {
             String skuId,
             long quantity,
             Instant expiresAt,
+            String orderReference,
             Instant now
     ) {
         Objects.requireNonNull(now);
 
         if (!expiresAt.isAfter(now)) {
-            throw new InventoryDomainException(
+            throw new BusinessRuleException(
                     "Reservation expiration must be in the future"
             );
         }
@@ -66,7 +75,9 @@ public class StockReservation {
                 skuId,
                 quantity,
                 expiresAt,
-                ReservationStatus.ACTIVE
+                ReservationStatus.ACTIVE,
+                orderReference,
+                now
         );
     }
 
@@ -74,7 +85,7 @@ public class StockReservation {
         requireActive();
 
         if (!expiresAt.isAfter(now)) {
-            throw new InventoryDomainException(
+            throw new StateConflictException(
                     "Expired reservation cannot be committed"
             );
         }
@@ -91,7 +102,7 @@ public class StockReservation {
         requireActive();
 
         if (expiresAt.isAfter(now)) {
-            throw new InventoryDomainException(
+            throw new StateConflictException(
                     "Reservation has not expired yet"
             );
         }
@@ -101,7 +112,7 @@ public class StockReservation {
 
     private void requireActive() {
         if (status != ReservationStatus.ACTIVE) {
-            throw new InventoryDomainException(
+            throw new StateConflictException(
                     "Reservation is already in terminal state: " + status
             );
         }
@@ -138,6 +149,14 @@ public class StockReservation {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public String getOrderReference() {
+        return orderReference;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 
     public ReservationStatus getStatus() {

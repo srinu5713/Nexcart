@@ -5,6 +5,7 @@ import com.nexcart.catalog_service.domain.attribute.*;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -87,6 +88,43 @@ class ProductAttributeNormalizerTest {
                         set,
                         AttributeScope.PRODUCT,
                         Map.of("storage", "256GB")
+                )
+        );
+    }
+
+    @Test
+    void shouldAcceptAlreadyNormalizedDate() {
+
+        AttributeSet set = createSet(
+                "launch",
+                AttributeDataType.DATE
+        );
+
+        LocalDate date = LocalDate.of(2026, 1, 2);
+
+        List<AttributeValue> result = normalizer.normalize(
+                set,
+                AttributeScope.PRODUCT,
+                Map.of("launch", date)
+        );
+
+        assertEquals(date, result.getFirst().value());
+    }
+
+    @Test
+    void shouldRejectIntegerOutOfRange() {
+
+        AttributeSet set = createSet(
+                "storage",
+                AttributeDataType.INTEGER
+        );
+
+        assertThrows(
+                AttributeValidationException.class,
+                () -> normalizer.normalize(
+                        set,
+                        AttributeScope.PRODUCT,
+                        Map.of("storage", 99_999_999_999L)
                 )
         );
     }

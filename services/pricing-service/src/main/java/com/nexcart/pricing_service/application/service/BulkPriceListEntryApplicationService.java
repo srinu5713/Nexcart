@@ -30,7 +30,7 @@ public class BulkPriceListEntryApplicationService {
     }
 
     private PriceList requireDraft(UUID tenantId, UUID listId) {
-        PriceList list = lists.findByTenantIdAndId(tenantId, listId)
+        PriceList list = lists.findByTenantIdAndIdForShare(tenantId, listId)
             .orElseThrow(() -> new ResourceNotFoundException("Price List not found"));
         list.requireDraft();
         return list;

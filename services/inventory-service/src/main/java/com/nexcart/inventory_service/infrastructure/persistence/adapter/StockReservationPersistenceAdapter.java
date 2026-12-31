@@ -1,5 +1,7 @@
 package com.nexcart.inventory_service.infrastructure.persistence.adapter;
 
+import org.springframework.data.domain.Limit;
+
 import com.nexcart.inventory_service.domain.enums.ReservationStatus;
 import com.nexcart.inventory_service.domain.model.StockReservation;
 import com.nexcart.inventory_service.domain.repository.StockReservationRepository;
@@ -42,6 +44,8 @@ public class StockReservationPersistenceAdapter
         entity.setQuantity(reservation.getQuantity());
         entity.setStatus(reservation.getStatus());
         entity.setExpiresAt(reservation.getExpiresAt());
+        entity.setOrderReference(reservation.getOrderReference());
+        entity.setCreatedAt(reservation.getCreatedAt());
 
         return toDomain(repository.saveAndFlush(entity));
     }
@@ -82,6 +86,22 @@ public class StockReservationPersistenceAdapter
                 .toList();
     }
 
+    @Override
+    public List<StockReservation> findDueForExpiry(
+            Instant now,
+            int limit
+    ) {
+        return repository
+                .findByStatusAndExpiresAtLessThanEqualOrderByExpiresAt(
+                        ReservationStatus.ACTIVE,
+                        now,
+                        Limit.of(limit)
+                )
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
     private StockReservation toDomain(
             StockReservationEntity entity
     ) {
@@ -92,7 +112,9 @@ public class StockReservationPersistenceAdapter
                 entity.getSkuId(),
                 entity.getQuantity(),
                 entity.getExpiresAt(),
-                entity.getStatus()
+                entity.getStatus(),
+                entity.getOrderReference(),
+                entity.getCreatedAt()
         );
     }
 }

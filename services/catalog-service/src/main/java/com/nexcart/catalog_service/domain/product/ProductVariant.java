@@ -30,8 +30,8 @@ public record ProductVariant(
 
         Instant createdAt,
 
-        Instant updatedAt
-
+        Instant updatedAt,
+        /* Optimistic lock version; null until first persisted. */ Long version
 ) {
 
     public ProductVariant {
@@ -100,7 +100,7 @@ public record ProductVariant(
 
         Instant now = Instant.now();
 
-        return new ProductVariant(UUID.randomUUID(), product.tenantId(), product.id(), sku, name, barcode, attributes, VariantStatus.DRAFT, now, now);
+        return new ProductVariant(UUID.randomUUID(), product.tenantId(), product.id(), sku, name, barcode, attributes, VariantStatus.DRAFT, now, now, null);
     }
 
     public ProductVariant updateAttributes(
@@ -127,7 +127,7 @@ public record ProductVariant(
 
         AttributeValidator.validate(attributeSet, AttributeScope.VARIANT, newAttributes);
 
-        return new ProductVariant(id, tenantId, productId, sku, name, barcode, newAttributes, status, createdAt, Instant.now());
+        return new ProductVariant(id, tenantId, productId, sku, name, barcode, newAttributes, status, createdAt, Instant.now(), version);
     }
 
     public ProductVariant activate() {
@@ -170,6 +170,6 @@ public record ProductVariant(
 
     private ProductVariant withStatus(VariantStatus newStatus) {
 
-        return new ProductVariant(id, tenantId, productId, sku, name, barcode, attributes, newStatus, createdAt, Instant.now());
+        return new ProductVariant(id, tenantId, productId, sku, name, barcode, attributes, newStatus, createdAt, Instant.now(), version);
     }
 }

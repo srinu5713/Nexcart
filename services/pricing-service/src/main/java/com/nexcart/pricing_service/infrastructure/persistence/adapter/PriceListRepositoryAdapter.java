@@ -8,6 +8,7 @@ import com.nexcart.pricing_service.infrastructure.persistence.repository.JpaPric
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,11 @@ public class PriceListRepositoryAdapter implements PriceListRepository {
         return jpa.findByTenantIdAndId(tenantId, priceListId).map(mapper::toDomain);
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<PriceList> findByTenantIdAndIdForShare(UUID tenantId, UUID priceListId) {
+        return jpa.findWithShareLockByTenantIdAndId(tenantId, priceListId).map(mapper::toDomain);
+    }
     @Override
     @Transactional(readOnly = true)
     public boolean existsByTenantIdAndCode(UUID tenantId, String code) {

@@ -1,5 +1,9 @@
 package com.nexcart.inventory_service.infrastructure.persistence.adapter;
 
+import com.nexcart.inventory_service.domain.repository.PageResult;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 import com.nexcart.inventory_service.domain.model.StockMovement;
 import com.nexcart.inventory_service.domain.repository.StockMovementRepository;
 import com.nexcart.inventory_service.infrastructure.persistence.entity.StockMovementEntity;
@@ -77,6 +81,26 @@ public class StockMovementPersistenceAdapter
                 .stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    public PageResult<StockMovement> findPage(
+            String tenantId,
+            String skuId,
+            UUID locationId,
+            int page,
+            int size
+    ) {
+        var result = repository.findAll(
+                TenantSkuLocationFilter.<StockMovementEntity>of(tenantId, skuId, locationId),
+                PageRequest.of(page, size, Sort.by("createdAt").descending().and(Sort.by("id")))
+        );
+        return new PageResult<>(
+                result.map(this::toDomain).getContent(),
+                page,
+                size,
+                result.getTotalElements()
+        );
     }
 
     private StockMovement toDomain(

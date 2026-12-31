@@ -10,6 +10,12 @@ public interface StockReservationRepository {
 
     StockReservation save(StockReservation reservation);
 
+    /** Oldest due reservations of all tenants, for the expiry job. */
+    List<StockReservation> findDueForExpiry(
+            java.time.Instant now,
+            int limit
+    );
+
     Optional<StockReservation> findById(
             String tenantId,
             UUID reservationId

@@ -1,5 +1,11 @@
 package com.nexcart.inventory_service.infrastructure.persistence.adapter;
 
+import com.nexcart.inventory_service.domain.repository.PageResult;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.nexcart.inventory_service.domain.model.StockLocation;
 import com.nexcart.inventory_service.domain.repository.StockLocationRepository;
 import com.nexcart.inventory_service.infrastructure.persistence.entity.StockLocationEntity;
@@ -78,6 +84,46 @@ public class StockLocationPersistenceAdapter
         return repository.existsByTenantIdAndCode(
                 tenantId,
                 code
+        );
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<StockLocation> findForUpdate(
+            String tenantId,
+            UUID locationId
+    ) {
+        return repository
+                .findWithWriteLockByIdAndTenantId(locationId, tenantId)
+                .map(this::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<StockLocation> findForShare(
+            String tenantId,
+            UUID locationId
+    ) {
+        return repository
+                .findWithShareLockByIdAndTenantId(locationId, tenantId)
+                .map(this::toDomain);
+    }
+
+    @Override
+    public PageResult<StockLocation> findPage(
+            String tenantId,
+            int page,
+            int size
+    ) {
+        var result = repository.findByTenantId(
+                tenantId,
+                PageRequest.of(page, size, Sort.by("code"))
+        );
+        return new PageResult<>(
+                result.map(this::toDomain).getContent(),
+                page,
+                size,
+                result.getTotalElements()
         );
     }
 

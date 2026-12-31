@@ -4,6 +4,7 @@ import com.nexcart.catalog_service.domain.attribute.*;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -99,6 +100,68 @@ class VariantConfigurationGuardTest {
                         set,
                         candidate,
                         List.of(existing)
+                )
+        );
+    }
+
+    /** Stored attributes are read back from JSON, where 1.50 becomes the Double 1.5. */
+    @Test
+    void shouldDetectDuplicateDecimalReadBackFromJson() {
+
+        AttributeDefinition width = new AttributeDefinition(
+                UUID.randomUUID(),
+                tenantId,
+                "width",
+                "Width",
+                AttributeDataType.DECIMAL,
+                AttributeScope.VARIANT,
+                true,
+                true,
+                true,
+                true,
+                null,
+                List.of()
+        );
+
+        AttributeSet set = new AttributeSet(
+                UUID.randomUUID(),
+                tenantId,
+                "shoes",
+                "Shoes",
+                List.of(width)
+        );
+
+        Product product = createProduct(set);
+
+        ProductVariant candidate = ProductVariant.createDraft(
+                product,
+                set,
+                "SKU-002",
+                "Second",
+                null,
+                List.of(new AttributeValue("width", new BigDecimal("1.50")))
+        );
+
+        ProductVariant stored = new ProductVariant(
+                UUID.randomUUID(),
+                tenantId,
+                product.id(),
+                "SKU-001",
+                "First",
+                null,
+                List.of(new AttributeValue("width", 1.5)),
+                VariantStatus.DRAFT,
+                candidate.createdAt(),
+                candidate.updatedAt(),
+                0L
+        );
+
+        assertThrows(
+                DuplicateVariantConfigurationException.class,
+                () -> VariantConfigurationGuard.ensureUnique(
+                        set,
+                        candidate,
+                        List.of(stored)
                 )
         );
     }

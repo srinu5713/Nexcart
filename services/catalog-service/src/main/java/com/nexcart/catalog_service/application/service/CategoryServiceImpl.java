@@ -2,6 +2,7 @@ package com.nexcart.catalog_service.application.service;
 
 import com.nexcart.catalog_service.application.command.*;
 import com.nexcart.catalog_service.domain.classification.Category;
+import com.nexcart.catalog_service.domain.exception.ResourceNotFoundException;
 import com.nexcart.catalog_service.domain.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,7 @@ public class CategoryServiceImpl implements CategoryService {
         return repository.save(new Category(id,c.tenantId(),c.code(),c.name(),c.description(),c.parentId()));
     }
     @Override @Transactional public Category update(UpdateCategoryCommand c){
-        Category old=repository.findById(c.tenantId(),c.categoryId()).orElseThrow(()->new NoSuchElementException("Category not found"));
+        Category old=repository.findById(c.tenantId(),c.categoryId()).orElseThrow(()->new ResourceNotFoundException("Category not found"));
         String code=c.code()==null?old.code():c.code();
         if(!code.equals(old.code())&&repository.findByCode(c.tenantId(),code).isPresent())throw new IllegalStateException("Category code already exists");
         // Null parentId means omitted, not clear. Explicit clearing needs a separate PATCH policy.

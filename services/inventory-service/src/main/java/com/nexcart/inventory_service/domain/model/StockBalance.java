@@ -1,5 +1,7 @@
 package com.nexcart.inventory_service.domain.model;
 
+import com.nexcart.inventory_service.domain.exception.BusinessRuleException;
+
 import com.nexcart.inventory_service.domain.exception.InventoryDomainException;
 
 import java.util.Objects;
@@ -96,6 +98,12 @@ public class StockBalance {
             );
         }
 
+        if (updated < reserved) {
+            throw new BusinessRuleException(
+                    "Adjustment would leave less stock than is already reserved"
+            );
+        }
+
         updateQuantities(updated, reserved);
     }
 
@@ -103,7 +111,7 @@ public class StockBalance {
         requirePositive(quantity);
 
         if (available() < quantity) {
-            throw new InventoryDomainException(
+            throw new BusinessRuleException(
                     "Insufficient available stock"
             );
         }

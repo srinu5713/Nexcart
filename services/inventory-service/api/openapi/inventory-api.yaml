@@ -1,12 +1,13 @@
 openapi: 3.0.3
 info:
   title: Nexcart Inventory API
-  version: 0.2.0
-  description: Contract-first API. Not yet implemented.
+  version: 0.3.0
+  description: Stock locations, balances, adjustments and reservations. skuId is an opaque
+    identifier; send the offer ID, so that sellers of the same variant do not share one stock count.
 servers:
-- url: /api/v1
+- url: http://localhost:18083
 paths:
-  /stock-locations:
+  /api/v1/stock-locations:
     get:
       tags:
       - StockLocations
@@ -49,7 +50,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateStockLocationRequest'
-  /stock-locations/{locationId}:
+  /api/v1/stock-locations/{locationId}:
     get:
       tags:
       - StockLocations
@@ -92,7 +93,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateStockLocationRequest'
-  /stock-balances:
+  /api/v1/stock-balances:
     get:
       tags:
       - StockBalances
@@ -121,7 +122,7 @@ paths:
                 $ref: '#/components/schemas/StockBalancePage'
         '400':
           $ref: '#/components/responses/BadRequest'
-  /stock-balances/{locationId}/{skuId}:
+  /api/v1/stock-balances/{locationId}/{skuId}:
     get:
       tags:
       - StockBalances
@@ -139,7 +140,7 @@ paths:
                 $ref: '#/components/schemas/StockBalance'
         '404':
           $ref: '#/components/responses/NotFound'
-  /stock-availability/{skuId}:
+  /api/v1/stock-availability/{skuId}:
     get:
       tags:
       - StockAvailability
@@ -166,7 +167,7 @@ paths:
           $ref: '#/components/responses/NotFound'
       description: Aggregate active locations when locationId is omitted. Read is
         informational, not a stock guarantee.
-  /stock-adjustments:
+  /api/v1/stock-adjustments:
     post:
       tags:
       - StockAdjustments
@@ -197,7 +198,7 @@ paths:
               $ref: '#/components/schemas/StockAdjustmentRequest'
       description: Signed nonzero delta; negative adjustments require a reason. Atomic
         balance and movement write.
-  /reservations:
+  /api/v1/reservations:
     post:
       tags:
       - Reservations
@@ -228,7 +229,7 @@ paths:
               $ref: '#/components/schemas/CreateReservationRequest'
       description: Reserve at one location atomically; reject insufficient available
         quantity.
-  /reservations/{reservationId}:
+  /api/v1/reservations/{reservationId}:
     get:
       tags:
       - Reservations
@@ -245,7 +246,7 @@ paths:
                 $ref: '#/components/schemas/StockReservation'
         '404':
           $ref: '#/components/responses/NotFound'
-  /reservations/{reservationId}/commit:
+  /api/v1/reservations/{reservationId}/commit:
     post:
       tags:
       - Reservations
@@ -269,7 +270,7 @@ paths:
           $ref: '#/components/responses/Conflict'
       description: ACTIVE to COMMITTED; subtract both on-hand and reserved exactly
         once.
-  /reservations/{reservationId}/release:
+  /api/v1/reservations/{reservationId}/release:
     post:
       tags:
       - Reservations
@@ -292,7 +293,7 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
       description: ACTIVE to RELEASED; subtract reserved exactly once.
-  /reservations/{reservationId}/expire:
+  /api/v1/reservations/{reservationId}/expire:
     post:
       tags:
       - Reservations
@@ -316,7 +317,7 @@ paths:
           $ref: '#/components/responses/Conflict'
       description: 'Internal operation: ACTIVE to EXPIRED only after expiresAt; subtract
         reserved exactly once.'
-  /stock-movements:
+  /api/v1/stock-movements:
     get:
       tags:
       - StockMovements
@@ -354,8 +355,7 @@ components:
       description: Local development only; not trusted authentication.
       schema:
         type: string
-        minLength: 1
-        maxLength: 100
+        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -666,6 +666,7 @@ components:
           enum:
           - RECEIPT
           - ADJUSTMENT
+          - RESERVATION_CREATE
           - RESERVATION_COMMIT
           - RESERVATION_RELEASE
           - RESERVATION_EXPIRE

@@ -6,6 +6,7 @@ import com.nexcart.catalog_service.infrastructure.persistence.entity.ProductJpaE
 
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +39,8 @@ public class ProductPersistenceMapper {
                 attributes,
                 entity.getStatus(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
+                entity.getUpdatedAt(),
+                entity.getVersion()
         );
     }
 
@@ -49,7 +51,7 @@ public class ProductPersistenceMapper {
                         .stream()
                         .collect(Collectors.toMap(
                                 AttributeValue::code,
-                                AttributeValue::value,
+                                attribute -> toJsonValue(attribute.value()),
                                 (first, second) -> {
                                     throw new IllegalArgumentException(
                                             "Duplicate attribute code"
@@ -70,7 +72,13 @@ public class ProductPersistenceMapper {
                 attributes,
                 product.status(),
                 product.createdAt(),
-                product.updatedAt()
+                product.updatedAt(),
+                product.version()
         );
+    }
+
+    /** Hibernate's JSON mapper would otherwise store a date as [2026,1,2]. */
+    private static Object toJsonValue(Object value) {
+        return value instanceof LocalDate date ? date.toString() : value;
     }
 }

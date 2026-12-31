@@ -9,6 +9,15 @@ public interface StockMovementRepository {
 
     StockMovement save(StockMovement movement);
 
+    /** Newest first. Null filters match everything. */
+    PageResult<StockMovement> findPage(
+            String tenantId,
+            String skuId,
+            UUID locationId,
+            int page,
+            int size
+    );
+
     List<StockMovement> findBySku(
             String tenantId,
             String skuId

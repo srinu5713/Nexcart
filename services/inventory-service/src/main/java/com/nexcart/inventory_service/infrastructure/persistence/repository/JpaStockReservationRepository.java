@@ -1,5 +1,7 @@
 package com.nexcart.inventory_service.infrastructure.persistence.repository;
 
+import org.springframework.data.domain.Limit;
+
 import com.nexcart.inventory_service.domain.enums.ReservationStatus;
 import com.nexcart.inventory_service.infrastructure.persistence.entity.StockReservationEntity;
 
@@ -17,6 +19,13 @@ import java.util.UUID;
 
 public interface JpaStockReservationRepository
         extends JpaRepository<StockReservationEntity, UUID> {
+
+    List<StockReservationEntity> findByStatusAndExpiresAtLessThanEqualOrderByExpiresAt(
+            ReservationStatus status,
+            Instant now,
+            Limit limit
+    );
+
 
     Optional<StockReservationEntity> findByIdAndTenantId(
             UUID id,
